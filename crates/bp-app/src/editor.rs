@@ -1283,8 +1283,11 @@ impl Editor {
             // L'utilisateur a choisi une autre catégorie.
             self.auto_category = None;
         }
+        // Catégorie déjà choisie : rien à suggérer. L'index de catégorisation,
+        // long à construire sur un gros fichier, n'est pas demandé.
+        let chosen = self.category.is_some() && self.auto_category.is_none();
         let key = format!(
-            "{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}",
+            "{}\u{1}{}\u{1}{}\u{1}{}\u{1}{}\u{1}{chosen}",
             self.payee,
             self.details,
             self.amount,
@@ -1296,6 +1299,10 @@ impl Editor {
         }
         self.suggestion_key = key;
         self.category_hint = None;
+        if chosen {
+            self.suggestion = None;
+            return;
+        }
         if self.payee.trim().is_empty() && self.details.trim().is_empty() {
             self.suggestion = None;
             if self.auto_category.take().is_some() {
@@ -1686,6 +1693,33 @@ mod tests {
             amount: Amount::from_cents(-123_456),
             extra: Vec::new(),
         }
+    }
+
+    /// Une opération déjà classée s'ouvre sans calculer de suggestions ;
+    /// elles reviennent si la catégorie est retirée.
+    #[test]
+    fn no_suggestion_when_category_is_set() {
+        let document = document(Operation {
+            category: Some(7),
+            ..fnac()
+        });
+        let doc = OpenDoc::new(
+            "test.bp".into(),
+            bp_core::file::OpenedFile {
+                document,
+                format: bp_core::FileFormat::V6,
+                protection: None,
+                legacy_password: None,
+                warnings: Vec::new(),
+            },
+        );
+        let mut e = Editor::edit(&doc.document, 0, 0);
+        e.refresh_suggestion(&doc);
+        assert!(e.suggestion.is_none());
+        assert_eq!(e.category, Some(7));
+        e.category = None;
+        e.refresh_suggestion(&doc);
+        assert!(e.suggestion.is_some());
     }
 
     /// Nouvelle opération : montant, sens et catégorie de la dernière
