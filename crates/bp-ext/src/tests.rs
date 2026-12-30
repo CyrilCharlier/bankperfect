@@ -321,6 +321,36 @@ fn categories_and_modes() {
     assert!(f.document.categories[vacances + 1].is_child);
 }
 
+fn toast_texts(fx: &Effects) -> Vec<String> {
+    fx.toasts.iter().map(|t| t.text.clone()).collect()
+}
+
+#[test]
+fn toast_duration_is_optional_and_bounded() {
+    let mut f = Fixture::new(
+        r#"
+        bp.command{ title = "Messages", run = function()
+            bp.ui.toast("défaut")
+            bp.ui.toast("vide", {})
+            bp.ui.toast("long", { duration = 10 })
+            bp.ui.toast("bref", { duration = 0.1 })
+            bp.ui.toast("infini", { duration = math.huge })
+            bp.ui.toast("nan", { duration = 0 / 0 })
+        end }
+        bp.command{ title = "Erreur", run = function()
+            bp.ui.toast("non", { duration = "longtemps" })
+        end }
+        "#,
+    );
+    let fx = f.run(0);
+    assert!(fx.errors.is_empty(), "{:?}", fx.errors);
+    let durations: Vec<f64> = fx.toasts.iter().map(|t| t.duration).collect();
+    assert_eq!(durations, [4.0, 4.0, 10.0, 1.0, 30.0, 4.0]);
+    let fx = f.run(1);
+    assert_eq!(fx.errors.len(), 1);
+    assert!(fx.toasts.is_empty());
+}
+
 #[test]
 fn dialogs_suspend_and_resume() {
     let mut f = Fixture::new(
@@ -354,7 +384,7 @@ fn dialogs_suspend_and_resume() {
     ));
     let fx = f.answer(Answer::Ok);
     assert!(!f.engine.has_frames());
-    assert_eq!(fx.toasts, vec!["fini".to_string()]);
+    assert_eq!(toast_texts(&fx), vec!["fini".to_string()]);
     assert_eq!(fx.changes.len(), 1);
     assert_eq!(
         fx.changes[0].tag, tag,
@@ -483,7 +513,7 @@ fn windows_bind_state_and_run_handlers() {
     let fx = f.event(UiEvent::Click { button: id });
     assert!(fx.errors.is_empty(), "{:?}", fx.errors);
     assert!(!f.engine.has_frames());
-    assert_eq!(fx.toasts, vec!["résultat b".to_string()]);
+    assert_eq!(toast_texts(&fx), vec!["résultat b".to_string()]);
 }
 
 #[test]
@@ -531,11 +561,11 @@ fn form_returns_values_or_nil() {
         text: "3/2/26".into(),
     });
     let fx = ok(&mut f);
-    assert_eq!(fx.toasts, vec!["Paul 03/02/2026".to_string()]);
+    assert_eq!(toast_texts(&fx), vec!["Paul 03/02/2026".to_string()]);
 
     f.run(0);
     let fx = f.event(UiEvent::Dismiss);
-    assert_eq!(fx.toasts, vec!["annulé".to_string()]);
+    assert_eq!(toast_texts(&fx), vec!["annulé".to_string()]);
 }
 
 #[test]
@@ -654,19 +684,19 @@ fn event_arguments() {
     );
     assert_eq!(fx.errors, Vec::<String>::new());
     assert_eq!(
-        fx.toasts,
+        toast_texts(&fx),
         vec![format!("changé -5 -> 1000 {}", before.date)]
     );
     let fx = engine.fire(Event::OperationDeleted, &[item], f.ctx());
     assert_eq!(fx.errors, Vec::<String>::new());
     assert_eq!(
-        fx.toasts,
+        toast_texts(&fx),
         vec![format!("supprimé {} Courant reconciled", op.payee)]
     );
     let fx = engine.fire(Event::AccountSelected, &[EventItem::line(1, 0)], f.ctx());
-    assert_eq!(fx.toasts, vec!["compte Livret".to_string()]);
+    assert_eq!(toast_texts(&fx), vec!["compte Livret".to_string()]);
     let fx = engine.fire(Event::SelectionChanged, &[], f.ctx());
-    assert_eq!(fx.toasts, vec!["sélection 0".to_string()]);
+    assert_eq!(toast_texts(&fx), vec!["sélection 0".to_string()]);
 }
 
 #[test]
@@ -903,7 +933,7 @@ fn store_is_restored_on_error() {
     assert_eq!(fx.errors.len(), 1);
     assert!(!fx.feature_changed, "rien de gardé");
     assert_eq!(f.document.feature_data, saved, "valeur d'avant remise");
-    assert_eq!(f.run(3).toasts, vec!["1 nil".to_string()]);
+    assert_eq!(toast_texts(&f.run(3)), vec!["1 nil".to_string()]);
 
     // Une première clé absente disparaît aussi.
     f.document.feature_data.clear();
@@ -915,7 +945,7 @@ fn store_is_restored_on_error() {
     f.run(2);
     let fx = f.answer(Answer::Ok);
     assert_eq!(fx.errors.len(), 1);
-    assert_eq!(f.run(3).toasts, vec!["3 nil".to_string()]);
+    assert_eq!(toast_texts(&f.run(3)), vec!["3 nil".to_string()]);
 }
 
 #[test]

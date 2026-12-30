@@ -454,7 +454,10 @@ if name then
 end
 
 bp.ui.toast("Done")  -- unobtrusive message at the bottom of the window, without waiting
+bp.ui.toast("“Leisure” budget exceeded by €35", { duration = 10 })  -- shown for 10 seconds
 ```
+
+A toast stays on screen for 4 seconds by default; `duration` changes this, between 1 and 30 seconds (values outside this range are brought back to these limits). A new message immediately replaces the previous one.
 
 ### Form
 
@@ -907,7 +910,7 @@ bp.rules.list()   bp.rules.add{ … }   bp.rules.remove(i)   bp.rules.apply(ops?
 bp.date(y, m, d) | bp.date(text)   bp.today()   bp.is_date(x)
 bp.money(x, currency?)   bp.round(x, decimals?)   bp.parse_amount(text)
 
-bp.ui.alert(msg, opts)   bp.ui.confirm(msg, opts) → boolean   bp.ui.prompt(label, opts) → text|nil   bp.ui.toast(msg)
+bp.ui.alert(msg, opts)   bp.ui.confirm(msg, opts) → boolean   bp.ui.prompt(label, opts) → text|nil   bp.ui.toast(msg, { duration })
 bp.ui.form{ … } → values|nil   bp.ui.window{ title, icon, size, subtitle, state, view, buttons, on_change } → value
 ui.chart{ style, labels, series | data, unit, currency, height }
 

@@ -343,7 +343,7 @@ declare bp: {
 		alert: (message: any, options: { title: string? }?) -> (),
 		confirm: (message: any, options: { title: string?, ok: string?, danger: boolean? }?) -> boolean,
 		prompt: (label: string, options: { title: string?, default: string?, placeholder: string?, ok: string? }?) -> string?,
-		toast: (message: any) -> (),
+		toast: (message: any, options: { duration: number? }?) -> (),
 		form: (spec: { [any]: any }) -> { [string]: any }?,
 		window: (spec: WindowSpec) -> any,
 

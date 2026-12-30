@@ -61,7 +61,7 @@ pub(crate) struct Registry {
 /// Messages et demandes qui ne dépendent pas d'un fichier ouvert.
 #[derive(Default)]
 pub(crate) struct Outbox {
-    pub toasts: Vec<String>,
+    pub toasts: Vec<crate::Toast>,
     /// Fenêtres à fermer : (identifiant, valeur renvoyée).
     pub closes: Vec<(u64, Value)>,
 }
@@ -1143,10 +1143,14 @@ pub(crate) fn install(lua: &Lua, ctx: ApiContext) -> mlua::Result<()> {
     let ui = lua.create_table()?;
     ui.set(
         "toast",
-        lua.create_function(|lua, message: Value| {
+        lua.create_function(|lua, (message, opts): (Value, Option<Table>)| {
             let text = crate::ui::display(&message)?;
+            let duration = opts
+                .map(|o| o.get::<Option<f64>>("duration"))
+                .transpose()?
+                .flatten();
             if let Some(mut outbox) = lua.app_data_mut::<Outbox>() {
-                outbox.toasts.push(text);
+                outbox.toasts.push(crate::Toast::new(text, duration));
             }
             Ok(())
         })?,

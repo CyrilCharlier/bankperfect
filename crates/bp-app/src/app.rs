@@ -720,7 +720,7 @@ impl BankPerfectApp {
             doc.apply_extension(&fx);
         }
         if let Some(toast) = fx.toasts.last() {
-            self.toast = Some((toast.clone(), now + 4.0));
+            self.toast = Some((toast.text.clone(), now + toast.duration));
         }
         self.ext_errors.extend(fx.errors);
     }
@@ -2899,7 +2899,13 @@ impl BankPerfectApp {
                     );
                 }
                 if let Some(text) = toast {
-                    ui.label(RichText::new(format!("{}  {text}", icon::CHECK)).color(pal.positive));
+                    // Trop long pour la place restante : coupé, entier au survol.
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(format!("{}  {text}", icon::CHECK)).color(pal.positive),
+                        )
+                        .truncate(),
+                    );
                 }
             });
         });

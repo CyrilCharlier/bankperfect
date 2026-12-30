@@ -178,6 +178,29 @@ pub enum Answer {
     Cancel,
 }
 
+/// Message discret de la barre d'état (`bp.ui.toast`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Toast {
+    pub text: String,
+    /// Durée d'affichage, en secondes.
+    pub duration: f64,
+}
+
+impl Toast {
+    const DEFAULT_DURATION: f64 = 4.0;
+    const MIN_DURATION: f64 = 1.0;
+    const MAX_DURATION: f64 = 30.0;
+
+    /// La durée demandée est ramenée entre 1 et 30 secondes.
+    fn new(text: String, duration: Option<f64>) -> Self {
+        let duration = duration
+            .filter(|d| !d.is_nan())
+            .unwrap_or(Self::DEFAULT_DURATION)
+            .clamp(Self::MIN_DURATION, Self::MAX_DURATION);
+        Self { text, duration }
+    }
+}
+
 /// Ce que l'application doit faire après un appel.
 #[derive(Debug, Default)]
 pub struct Effects {
@@ -189,7 +212,7 @@ pub struct Effects {
     pub select: Option<(usize, Vec<u64>)>,
     /// Filtres à appliquer à la grille (`bp.filter`).
     pub filters: Option<bp_core::filter::Filters>,
-    pub toasts: Vec<String>,
+    pub toasts: Vec<Toast>,
     /// Erreurs à montrer (extension, message).
     pub errors: Vec<String>,
 }

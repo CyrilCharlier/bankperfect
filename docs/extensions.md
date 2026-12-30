@@ -433,7 +433,10 @@ if nom then
 end
 
 bp.ui.toast("Terminé")  -- message discret en bas de la fenêtre, sans attendre
+bp.ui.toast("Budget « Loisirs » dépassé de 35 €", { duration = 10 })  -- affiché 10 secondes
 ```
+
+Un toast reste affiché 4 secondes par défaut ; `duration` change cette durée, entre 1 et 30 secondes (au-delà, elle est ramenée à ces limites). Un nouveau message remplace aussitôt le précédent.
 
 ### Formulaire
 
@@ -886,7 +889,7 @@ bp.rules.list()   bp.rules.add{ … }   bp.rules.remove(i)   bp.rules.apply(ops?
 bp.date(a, m, j) | bp.date(texte)   bp.today()   bp.is_date(x)
 bp.money(x, devise?)   bp.round(x, décimales?)   bp.parse_amount(texte)
 
-bp.ui.alert(msg, opts)   bp.ui.confirm(msg, opts) → booléen   bp.ui.prompt(libellé, opts) → texte|nil   bp.ui.toast(msg)
+bp.ui.alert(msg, opts)   bp.ui.confirm(msg, opts) → booléen   bp.ui.prompt(libellé, opts) → texte|nil   bp.ui.toast(msg, { duration })
 bp.ui.form{ … } → valeurs|nil   bp.ui.window{ title, icon, size, subtitle, state, view, buttons, on_change } → valeur
 ui.chart{ style, labels, series | data, unit, currency, height }
 
