@@ -15,6 +15,7 @@ BankPerfect 9 is a complete Rust rewrite of BankPerfect (originally written in D
 - **Auto-categorization**, offline: based on your past transactions (same payee, similar amount), then a built-in dictionary of more than 2,000 merchants and generic words (bakery, pharmacy, toll…) and the merchant category codes provided by bank sync. Categories are guessed on import, while you type (magic wand, F9) or in bulk for the whole file or the filtered rows (Ctrl+J), with optional help from AI (using your own Anthropic API key) for unknown descriptions.
 - **Bank sync** (experimental): transactions are imported directly through [Enable Banking](https://enablebanking.com), a licensed PSD2 provider, using your own Enable Banking application (free plan for personal use). You sign in on your bank's website; your credentials are never sent to BankPerfect.
 - **Scheduler**: recurring transactions inserted automatically, projected balance.
+- **Subscriptions**: recurring expenses found automatically in your history (from weekly to yearly), cost per month and per year, price increases and ended subscriptions flagged, one-step scheduling, charts and CSV export.
 - **Reports and charts**: totals by category and by payee, multi-account statement, donut, bar and line charts, export to a spreadsheet (`.xlsx`).
 - **Budgets**: monthly budget by category and yearly budget tables.
 - **Tools**: loan calculator, currency converter (ECB rates), securities portfolio (prices, gains, sales, dividends, charts), calculator, notes, command palette (Ctrl+P or F1).

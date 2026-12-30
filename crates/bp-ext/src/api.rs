@@ -582,6 +582,7 @@ pub(crate) fn install(lua: &Lua, ctx: ApiContext) -> mlua::Result<()> {
                         date_from: date("from")?,
                         date_to: date("to")?,
                         hide_old_lines: false,
+                        only: None,
                     };
                     with_session(lua, |s| {
                         s.filters = Filters {

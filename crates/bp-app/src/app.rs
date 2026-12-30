@@ -1718,6 +1718,9 @@ impl BankPerfectApp {
                     }
                 }
             }
+            Command::Subscriptions => {
+                self.tool = Some(Tool::Subscriptions(Box::default()));
+            }
             Command::ReconcileAll => doc.reconcile_all_pointed(),
             Command::SmartTack => {
                 self.tool = Some(Tool::SmartTack(Box::new(
@@ -2634,6 +2637,7 @@ impl BankPerfectApp {
                 menu::separator(ui);
                 self.menu_command(ui, Scheduler);
                 self.menu_command(ui, Forecast);
+                self.menu_command(ui, Subscriptions);
                 menu::separator(ui);
                 for tab in [
                     crate::manage_ui::Tab::Accounts,
@@ -4460,6 +4464,9 @@ fn filter_banner(ui: &mut egui::Ui, doc: &mut OpenDoc) {
 fn filter_chips(ui: &mut egui::Ui, doc: &mut OpenDoc) {
     let f = &doc.filters;
     let mut chips: Vec<(String, ClearFilter)> = Vec::new();
+    if let Some(only) = &f.only {
+        chips.push((tr!("Abonnement : {}", only.label), |f| f.only = None));
+    }
     if !f.mode.is_empty() {
         chips.push((tr!("Mode : {}", f.mode), |f| f.mode.clear()));
     }

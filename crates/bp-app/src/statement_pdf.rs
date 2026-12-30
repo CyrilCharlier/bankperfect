@@ -170,6 +170,9 @@ impl Painter<'_> {
 fn filter_lines(doc: &OpenDoc) -> Vec<String> {
     let f = &doc.filters;
     let mut lines = Vec::new();
+    if let Some(only) = &f.only {
+        lines.push(tr!("Abonnement : {}", only.label));
+    }
     if !f.mode.is_empty() {
         lines.push(tr!("Mode de paiement : {}", f.mode));
     }

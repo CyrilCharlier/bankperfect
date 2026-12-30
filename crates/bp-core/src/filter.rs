@@ -9,6 +9,9 @@
 //! normalisés de chaque opération sont calculés une fois ([`SearchIndex`]) ;
 //! filtrer revient ensuite à des recherches de sous-chaînes sans allocation.
 
+use std::collections::HashSet;
+use std::sync::Arc;
+
 use crate::model::{Account, Amount, Date, Document, Operation, Tack};
 use crate::tr;
 
@@ -287,6 +290,14 @@ impl From<TackFilter> for TackFilterRepr {
     }
 }
 
+/// Liste précise d'opérations (celles d'un abonnement), sous un nom affiché.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Selection {
+    pub label: String,
+    /// Identifiants des opérations.
+    pub operations: Arc<HashSet<u64>>,
+}
+
 /// État des filtres tel que saisi par l'utilisateur.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Filters {
@@ -299,6 +310,8 @@ pub struct Filters {
     pub date_to: Option<Date>,
     /// Masquer les lignes rapprochées antérieures au 1er du mois courant.
     pub hide_old_lines: bool,
+    /// N'afficher que ces opérations.
+    pub only: Option<Selection>,
 }
 
 impl Filters {
@@ -310,6 +323,7 @@ impl Filters {
             || self.tack != TackFilter::ALL
             || self.date_from.is_some()
             || self.date_to.is_some()
+            || self.only.is_some()
     }
 
     /// `simple_tack` : pointage simple, sans rapprochement (voir
@@ -333,6 +347,7 @@ impl Filters {
             date_from: self.date_from,
             date_to: self.date_to,
             hide_before: self.hide_old_lines.then_some(first_of_month),
+            only: self.only.as_ref().map(|s| s.operations.clone()),
         }
     }
 }
@@ -348,6 +363,7 @@ pub struct CompiledFilters {
     date_from: Option<Date>,
     date_to: Option<Date>,
     hide_before: Option<Date>,
+    only: Option<Arc<HashSet<u64>>>,
 }
 
 impl CompiledFilters {
@@ -364,6 +380,7 @@ impl CompiledFilters {
                 .hide_before
                 .is_none_or(|d| !(op.tack == Tack::Reconciled && op.date < d))
             && self.amount.matches(op.amount)
+            && self.only.as_ref().is_none_or(|o| o.contains(&op.uid))
     }
 
     /// Critères de texte, sur l'index.

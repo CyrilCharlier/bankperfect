@@ -201,20 +201,23 @@ const NOISE_EN: &[&str] = &[
 /// au moins aussi souvent.
 const LEADING_EN: &[&str] = &["dd", "vis", "deb", "dr", "cr", "cd"];
 
+/// Mot ajouté par la banque ou sans valeur dans la langue `lang` ; `index` :
+/// sa place dans le libellé.
+pub(crate) fn is_noise(word: &str, index: usize, lang: Lang) -> bool {
+    NOISE.contains(&word)
+        || (lang == Lang::En
+            && (NOISE_EN.contains(&word) || (index == 0 && LEADING_EN.contains(&word))))
+}
+
 /// Mots significatifs d'un libellé (sans les préfixes bancaires, références,
 /// dates et numéros de carte).
 pub fn significant_words(text: &str) -> Vec<String> {
-    let english = lang() == Lang::En;
+    let lang = lang();
     words(text)
         .into_iter()
         .enumerate()
         .filter(|(i, w)| {
-            w.len() >= 2
-                && !w.chars().any(|c| c.is_ascii_digit())
-                && !NOISE.contains(&w.as_str())
-                && !(english
-                    && (NOISE_EN.contains(&w.as_str())
-                        || (*i == 0 && LEADING_EN.contains(&w.as_str()))))
+            w.len() >= 2 && !w.chars().any(|c| c.is_ascii_digit()) && !is_noise(w, *i, lang)
         })
         .map(|(_, w)| w)
         .collect()

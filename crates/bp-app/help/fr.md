@@ -200,6 +200,21 @@ En bas de la fenêtre, **Insérer les échéances jusqu'au** ajoute aux comptes 
 
 > **Solde prévisionnel**, en bas de la fenêtre, montre l'évolution de votre solde avec les échéances à venir.
 
+## Abonnements
+
+**Comptes › Abonnements…** retrouve dans vos opérations les dépenses qui reviennent régulièrement, chaque semaine, chaque mois ou jusqu'à une fois par an. Il n'y a rien à régler.
+
+En haut de la fenêtre, deux totaux par mois et par an : les **abonnements** (téléphone, médias, logiciels, sport…) et les **autres dépenses régulières** (loyer, énergie, assurances, crédits, impôts…). Une dépense annuelle de 120 € compte pour 10 € par mois. Les dépenses arrêtées ou ignorées ne sont pas comptées.
+
+- Cliquez sur une dépense pour voir son rythme, ses tarifs successifs et ce qui l'a fait retenir. Si elle est mal classée, changez sa nature dans la liste déroulante.
+- Double-cliquez dessus pour n'afficher que ses opérations dans le tableau.
+- **Échéancier…** l'ajoute à l'échéancier, après confirmation. Le bouton est grisé si elle y est déjà.
+- **Ignorer** retire une dépense qui n'a rien de régulier. Elle reste dans la liste **Ignorés**, d'où vous pouvez la **Rétablir**.
+- **Hausses** montre les dépenses dont le tarif a augmenté depuis moins d'un an, **Arrêtés** celles qui ne sont plus prélevées.
+- **Coûts** et **Catégories** affichent les mêmes dépenses en graphique, et **Exporter la liste…** les enregistre dans un fichier CSV lisible par Excel.
+
+> Une dépense apparaît après deux ou trois échéances, selon ce qu'en dit son libellé. Vérifiez la liste : un achat fait par hasard à intervalles réguliers peut s'y glisser.
+
 ## Comptes
 
 ### Ajouter un compte

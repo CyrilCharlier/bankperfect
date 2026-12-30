@@ -72,6 +72,7 @@ pub enum Command {
     ReverseCurrencies,
     Scheduler,
     Forecast,
+    Subscriptions,
     Rules,
     Categorize,
     AutoFilters,
@@ -198,6 +199,7 @@ impl Command {
                 ReverseCurrencies,
                 Scheduler,
                 Forecast,
+                Subscriptions,
                 Rules,
                 Categorize,
                 Report(ReportTab::Accounts),
@@ -343,9 +345,8 @@ impl Command {
             Import | ImportJson | NewOperation | AddToPayees => pal.positive,
             SetMarkDate | ToggleMarkDates | ToggleColumnFilters | ToggleTackColumn
             | AutoFilters | SaveFilter | ToggleHideOld | Tack => pal.pointed,
-            ToggleForecast | ToggleBalanceRiver | Scheduler | Forecast | AddToScheduler => {
-                pal.future
-            }
+            ToggleForecast | ToggleBalanceRiver | Scheduler | Forecast | Subscriptions
+            | AddToScheduler => pal.future,
             ReconcileAll | SmartTack | Archive | ViewArchive | RestoreArchive => pal.reconciled,
             OpenRecent(_) => pal.accent,
             ApplyFilter(_) => pal.pointed,
@@ -448,6 +449,9 @@ impl Command {
                 tr!("Opérations qui reviennent régulièrement : salaire, loyer, abonnements…")
             }
             Forecast => tr!("Solde prévu à une date, échéances comprises."),
+            Subscriptions => tr!(
+                "Retrouver les abonnements et les autres dépenses régulières, avec leur coût et leurs hausses."
+            ),
             Rules => {
                 tr!("Règles qui remplissent la catégorie, le tiers… à la saisie et à l'import.")
             }
@@ -1133,6 +1137,15 @@ impl Command {
                 icon::CHART_LINE_UP,
                 None,
                 tr_mark!("prévision futur échéances"),
+            ),
+            Subscriptions => info(
+                ACCOUNTS,
+                tr!("Abonnements…"),
+                icon::REPEAT,
+                None,
+                tr_mark!(
+                    "abonnement récurrent prélèvement mensualité forfait résilier hausse tarif"
+                ),
             ),
             Transfer => {
                 let mut i = info(

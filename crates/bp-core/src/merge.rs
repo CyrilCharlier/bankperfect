@@ -24,6 +24,7 @@ use crate::archive::{self, Archives};
 use crate::feature_store;
 use crate::model::{Account, Category, Date, Document, Operation};
 use crate::split::SISTER_LINE_KEY;
+use crate::subscriptions;
 use crate::tr;
 
 /// Désaccord résolu en faveur de la version locale (ou en gardant l'élément).
@@ -221,6 +222,13 @@ pub fn merge(base: &Document, ours: &Document, theirs: &Document) -> Result<Merg
             &theirs.feature_data,
             |f| f.key.clone(),
             |b, o, t| {
+                // Dépenses masquées sur deux postes : on garde les deux.
+                if let (Some(o), Some(t)) = (o, t)
+                    && o.key == subscriptions::KEY
+                    && let Some(merged) = subscriptions::merge_marks(b, o, t)
+                {
+                    return Some(merged);
+                }
                 item(b, o, t, |f| {
                     conflicts.push(Conflict::Feature { key: f.key.clone() })
                 })

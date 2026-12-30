@@ -54,6 +54,7 @@ mod sidebar;
 mod smart_tack_ui;
 mod spreadsheet;
 mod statement_pdf;
+mod subscriptions_ui;
 pub mod theme;
 mod tools;
 mod transfer_ui;

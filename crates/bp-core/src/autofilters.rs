@@ -224,6 +224,7 @@ impl AutoFilter {
             date_from,
             date_to,
             hide_old_lines: false,
+            only: None,
         }
     }
 

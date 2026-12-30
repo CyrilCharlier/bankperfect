@@ -200,6 +200,21 @@ At the bottom of the window, **Insert scheduled transactions up to** adds to the
 
 > **Forecast balance**, at the bottom of the window, shows how your balance will change with the upcoming scheduled transactions.
 
+## Subscriptions
+
+**Accounts › Subscriptions…** finds the expenses that come back regularly in your transactions, every week, every month or up to once a year. There is nothing to set up.
+
+At the top of the window, two totals per month and per year: **subscriptions** (phone, media, software, sports…) and **other recurring expenses** (rent, energy, insurance, loans, taxes…). A yearly expense of 120 counts as 10 per month. Ended or ignored expenses are not counted.
+
+- Click an expense to see its frequency, its past prices and why it was picked. If it is in the wrong group, change its type in the drop-down list.
+- Double-click it to show only its transactions in the table.
+- **Scheduler…** adds it to the scheduler, after confirmation. The button is grayed out if it is already there.
+- **Ignore** removes an expense that is not really recurring. It stays in the **Ignored** list, where you can **Restore** it.
+- **Increases** shows the expenses whose price went up less than a year ago, **Ended** those that are no longer charged.
+- **Costs** and **Categories** show the same expenses as a chart, and **Export list…** saves them to a CSV file that Excel can read.
+
+> An expense appears after two or three payments, depending on its description. Check the list: a purchase that happens to fall at regular intervals can slip in.
+
 ## Accounts
 
 ### Adding an account

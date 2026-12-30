@@ -3075,3 +3075,70 @@ fn hidden_columns_screenshots() {
         }
     });
 }
+
+/// Abonnements : liste, coûts, catégories, aide, confirmation d'ajout, petite
+/// fenêtre et anglais. `BP_SCREENSHOT_FILE` : un fichier avec des dépenses
+/// régulières.
+#[test]
+#[ignore]
+fn subscriptions_screenshots() {
+    use egui::Theme::{Dark, Light};
+    // La recherche tourne dans un autre fil : on lui laisse le temps.
+    let wait = |h: &mut Harness<'_, bankperfect::BankPerfectApp>| {
+        for _ in 0..40 {
+            h.run_steps(1);
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    };
+    let open = |h: &mut Harness<'_, bankperfect::BankPerfectApp>| {
+        run_command(h, "abonnements");
+        wait(h);
+    };
+    render("95-abonnements", Dark, |h| open(h));
+    render("95-abonnements-clair", Light, |h| open(h));
+    render_sized(
+        "95-abonnements-1100",
+        Dark,
+        egui::vec2(1100.0, 720.0),
+        |h| open(h),
+    );
+    render("96-abonnements-couts", Dark, |h| {
+        open(h);
+        h.get_by_label_contains("Coûts").click();
+        h.run_steps(3);
+    });
+    render("96-abonnements-categories", Light, |h| {
+        open(h);
+        h.get_by_label_contains("Catégories").click();
+        h.run_steps(3);
+    });
+    render("97-abonnements-aide", Dark, |h| {
+        open(h);
+        h.get_all_by_label_contains("Aide").last().unwrap().click();
+        h.run_steps(3);
+    });
+    render("97-abonnements-ajout", Dark, |h| {
+        open(h);
+        h.get_by_label_contains("Échéancier…").click();
+        h.run_steps(3);
+    });
+    render("97-abonnements-ignore", Dark, |h| {
+        open(h);
+        h.get_by_label_contains("Ignorer").click();
+        wait(h);
+    });
+    render("98-abonnements-operations", Dark, |h| {
+        open(h);
+        h.get_by_label_contains("Voir les opérations").click();
+        h.run_steps(4);
+    });
+    render_en(
+        "95-subscriptions-en",
+        Dark,
+        egui::vec2(1440.0, 900.0),
+        |h| {
+            run_command(h, "subscriptions");
+            wait(h);
+        },
+    );
+}

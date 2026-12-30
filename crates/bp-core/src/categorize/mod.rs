@@ -629,6 +629,21 @@ fn name_languages(categories: &[Category]) -> Vec<Lang> {
     }
 }
 
+/// Catégorie générique que désigne chaque catégorie de l'utilisateur, d'après
+/// son nom, avec la confiance du rapprochement.
+pub(crate) fn generics_by_category(document: &Document) -> HashMap<u32, (&'static str, f32)> {
+    let langs = name_languages(&document.categories);
+    let mut out: HashMap<u32, (&'static str, f32)> = HashMap::new();
+    for g in GENERICS {
+        if let Some((category, score)) = best_by_name(g, &document.categories, &langs)
+            && out.get(&category).is_none_or(|&(_, s)| score > s)
+        {
+            out.insert(category, (g.slug, score));
+        }
+    }
+    out
+}
+
 /// Catégorie du fichier dont le nom ressemble le plus à une catégorie
 /// générique.
 fn best_by_name(generic: &Generic, categories: &[Category], langs: &[Lang]) -> Option<(u32, f32)> {

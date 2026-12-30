@@ -33,6 +33,7 @@ pub mod reports;
 pub mod scheduler;
 pub mod smart_tack;
 pub mod split;
+pub mod subscriptions;
 pub mod v5_text;
 pub mod view;
 

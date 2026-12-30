@@ -9,6 +9,7 @@ mod categorize;
 mod engine;
 mod ext;
 mod settings;
+mod subscriptions;
 
 /// Tous les couples (français, anglais).
 pub fn entries() -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -22,6 +23,7 @@ pub fn entries() -> impl Iterator<Item = (&'static str, &'static str)> {
         categorize::ENTRIES,
         engine::ENTRIES,
         ext::ENTRIES,
+        subscriptions::ENTRIES,
     ]
     .into_iter()
     .flatten()
@@ -41,5 +43,6 @@ pub fn by_file() -> Vec<(&'static str, &'static [(&'static str, &'static str)])>
         ("categorize", categorize::ENTRIES),
         ("engine", engine::ENTRIES),
         ("ext", ext::ENTRIES),
+        ("subscriptions", subscriptions::ENTRIES),
     ]
 }
