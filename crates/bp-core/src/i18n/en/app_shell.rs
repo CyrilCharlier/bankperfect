@@ -473,6 +473,13 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Modifier l'opération", "Edit transaction"),
     ("Entrée", "Enter"),
     ("éditer ligne", "edit modify row line"),
+    ("Dupliquer l'opération…", "Duplicate transaction…"),
+    ("Ctrl+Maj+D", "Ctrl+Shift+D"),
+    ("copier reprendre même ligne", "copy reuse same row line"),
+    (
+        "Saisir une nouvelle opération à partir de la ligne sélectionnée.",
+        "Enter a new transaction based on the selected row.",
+    ),
     ("Aller à la saisie", "Go to entry form"),
     (
         "champ date formulaire saisir",
@@ -897,6 +904,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Fichier non protégé", "Unprotected file"),
     // Listes déroulantes.
     ("Aucune catégorie", "No category"),
+    ("Rechercher une catégorie", "Search categories"),
+    ("Aucune catégorie trouvée", "No category found"),
     // Taille du texte, titre, défilement, saisie en bas.
     ("Agrandir le texte", "Larger text"),
     ("Réduire le texte", "Smaller text"),

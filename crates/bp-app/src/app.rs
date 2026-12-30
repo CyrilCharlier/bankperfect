@@ -308,6 +308,8 @@ const SHORTCUT_CHARTS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::G);
 const SHORTCUT_BUDGET: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::B);
 const SHORTCUT_CURRENCIES: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::D);
+const SHORTCUT_DUPLICATE: KeyboardShortcut =
+    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::D);
 const SHORTCUT_LOAN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::L);
 const SHORTCUT_TRANSFER: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::T);
@@ -358,6 +360,7 @@ const BUILTIN_SHORTCUTS: &[KeyboardShortcut] = &[
     SHORTCUT_CHARTS,
     SHORTCUT_BUDGET,
     SHORTCUT_CURRENCIES,
+    SHORTCUT_DUPLICATE,
     SHORTCUT_LOAN,
     SHORTCUT_TRANSFER,
     SHORTCUT_SPLIT,
@@ -1067,6 +1070,13 @@ impl BankPerfectApp {
         if ctx.input_mut(|i| i.consume_shortcut(&SHORTCUT_NOTES)) {
             self.tool = Some(crate::tools::Tool::Notes(crate::tools::NotesForm::new()));
         }
+        // Avant Ctrl+D, qui prendrait aussi Ctrl+Maj+D.
+        if ctx.input_mut(|i| i.consume_shortcut(&SHORTCUT_DUPLICATE)) {
+            let command = Command::DuplicateOperation;
+            if command.info(self.doc.as_ref()).enabled {
+                return self.execute(ctx, command);
+            }
+        }
         if ctx.input_mut(|i| i.consume_shortcut(&SHORTCUT_CURRENCIES)) {
             return self.execute(ctx, Command::Currencies);
         }
@@ -1487,6 +1497,11 @@ impl BankPerfectApp {
             Command::EditOperation => {
                 if let Some(&index) = doc.selection.iter().next() {
                     self.editor = Some(Editor::edit(&doc.document, doc.account, index));
+                }
+            }
+            Command::DuplicateOperation => {
+                if let Some(&index) = doc.selection.iter().next() {
+                    self.editor = Some(Editor::duplicate(&doc.document, doc.account, index));
                 }
             }
             Command::FocusEntry => match &mut self.editor {
@@ -2523,6 +2538,7 @@ impl BankPerfectApp {
                 menu::separator(ui);
                 self.menu_command(ui, NewOperation);
                 self.menu_command(ui, EditOperation);
+                self.menu_command(ui, DuplicateOperation);
                 self.menu_command(ui, FocusEntry);
                 menu::separator(ui);
                 self.menu_command(ui, CutLines);

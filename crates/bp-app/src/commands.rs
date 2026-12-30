@@ -46,6 +46,7 @@ pub enum Command {
     FocusEntry,
     ModifySelected,
     EditOperation,
+    DuplicateOperation,
     Delete,
     CutLines,
     CopyLines,
@@ -162,6 +163,7 @@ impl Command {
                 Redo,
                 NewOperation,
                 EditOperation,
+                DuplicateOperation,
                 ModifySelected,
                 FocusEntry,
                 Delete,
@@ -283,6 +285,7 @@ impl Command {
             | FocusEntry
             | ModifySelected
             | EditOperation
+            | DuplicateOperation
             | CutLines
             | CopyLines
             | PasteLines
@@ -401,6 +404,9 @@ impl Command {
             FocusEntry => tr!("Placer le curseur dans le formulaire de saisie."),
             ModifySelected => tr!("Changer d'un coup un champ de toutes les lignes sélectionnées."),
             EditOperation => tr!("Modifier l'opération sélectionnée."),
+            DuplicateOperation => {
+                tr!("Saisir une nouvelle opération à partir de la ligne sélectionnée.")
+            }
             Delete => tr!("Supprimer les lignes sélectionnées."),
             CutLines => tr!("Couper les lignes sélectionnées."),
             CopyLines => tr!("Copier les lignes sélectionnées."),
@@ -770,6 +776,23 @@ impl Command {
                     tr_mark!("éditer ligne"),
                 );
                 i.enabled = selection == 1;
+                i
+            }
+            DuplicateOperation => {
+                let mut i = info(
+                    EDIT,
+                    tr!("Dupliquer l'opération…"),
+                    icon::COPY_SIMPLE,
+                    Some(tr_mark!("Ctrl+Maj+D")),
+                    tr_mark!("copier reprendre même ligne"),
+                );
+                // Un transfert a deux lignes : il se refait par sa fenêtre.
+                i.enabled = selection == 1
+                    && doc.is_some_and(|d| {
+                        d.selection.iter().next().is_some_and(|&k| {
+                            bp_core::split::transfer_direction(&d.operation(k).payee).is_none()
+                        })
+                    });
                 i
             }
             FocusEntry => info(

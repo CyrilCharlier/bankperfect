@@ -70,6 +70,14 @@ impl Combo {
         Self(self.0.truncate())
     }
 
+    /// La liste reste ouverte tant qu'on clique dedans (champ de recherche).
+    fn keep_open(self) -> Self {
+        Self(
+            self.0
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside),
+        )
+    }
+
     pub fn show_ui<R>(
         self,
         ui: &mut egui::Ui,
@@ -322,6 +330,179 @@ pub fn category_combo_fixed(
     category_combo_impl(ui, id, document, styles, category, width, true)
 }
 
+/// Hauteur de la liste des catégories, sous le champ de recherche.
+const CATEGORY_LIST_HEIGHT: f32 = 400.0;
+
+/// Recherche en cours dans une liste de catégories ouverte.
+#[derive(Clone, Default)]
+struct CategorySearch {
+    query: String,
+    /// Ligne en surbrillance (↑/↓), indice dans les lignes affichées.
+    pick: usize,
+    /// Dernière passe d'affichage : un trou signifie une nouvelle ouverture.
+    pass: u64,
+    /// Passes depuis l'ouverture.
+    age: u32,
+}
+
+/// Lignes affichées pour une recherche (`None` : « Aucune catégorie ») et
+/// indice de la meilleure. Chaque mot doit se trouver dans la famille ou la
+/// sous-catégorie, sans tenir compte des accents ni des majuscules.
+fn matching_categories(document: &Document, query: &str) -> (Vec<Option<u32>>, usize) {
+    let query = bp_core::filter::normalize(query.trim());
+    if query.is_empty() {
+        let all = document.categories.iter().map(|c| Some(c.id));
+        return (std::iter::once(None).chain(all).collect(), 0);
+    }
+    let mut rows = Vec::new();
+    let mut best = (0, 0);
+    let mut family = String::new();
+    for c in &document.categories {
+        let name = bp_core::filter::normalize(&c.name);
+        if !c.is_child {
+            family.clone_from(&name);
+        }
+        let found = query
+            .split_whitespace()
+            .all(|word| name.contains(word) || (c.is_child && family.contains(word)));
+        if !found {
+            continue;
+        }
+        let score = if name == query {
+            4
+        } else if name.starts_with(&query) {
+            3
+        } else if name.contains(&query) {
+            2
+        } else {
+            1
+        };
+        if score > best.0 {
+            best = (score, rows.len());
+        }
+        rows.push(Some(c.id));
+    }
+    (rows, best.1)
+}
+
+/// Contenu de la liste des catégories : champ de recherche, puis les
+/// catégories. ↑/↓ parcourent, Entrée choisit, Échap referme.
+fn category_picker(
+    ui: &mut egui::Ui,
+    document: &Document,
+    styles: &std::collections::HashMap<u32, crate::category_icons::CategoryStyle>,
+    category: &mut Option<u32>,
+    width: f32,
+) {
+    let pal = palette(ui);
+    let id = ui.id().with("category_search");
+    let pass = ui.ctx().cumulative_pass_nr();
+    let mut search: CategorySearch = ui.data_mut(|d| d.get_temp(id)).unwrap_or_default();
+    let opening = search.age == 0 || pass.saturating_sub(search.pass) > 1;
+    if opening {
+        search = CategorySearch::default();
+    }
+
+    // Avant le champ, qui prendrait ces touches.
+    let (down, up, enter, escape) = ui.input_mut(|i| {
+        let mut key = |k| i.consume_key(egui::Modifiers::NONE, k);
+        (
+            key(egui::Key::ArrowDown),
+            key(egui::Key::ArrowUp),
+            key(egui::Key::Enter),
+            key(egui::Key::Escape),
+        )
+    });
+    let field = ui.add(
+        crate::theme::field(&mut search.query)
+            .id(id.with("field"))
+            .hint_text(format!(
+                "{}  {}",
+                icon::MAGNIFYING_GLASS,
+                tr!("Rechercher une catégorie")
+            ))
+            .desired_width(width.max(220.0) - 24.0),
+    );
+    // Focus à l'ouverture seulement, jamais à chaque image (saisie fcitx5).
+    if search.age < 2 && !field.has_focus() {
+        field.request_focus();
+    }
+    let (rows, best) = matching_categories(document, &search.query);
+    if opening {
+        search.pick = rows.iter().position(|r| r == category).unwrap_or(0);
+    } else if field.changed() {
+        search.pick = best;
+    }
+    if !rows.is_empty() {
+        if down {
+            search.pick = (search.pick + 1) % rows.len();
+        } else if up {
+            search.pick = (search.pick + rows.len() - 1) % rows.len();
+        }
+    }
+    let scroll = search.age < 2 || down || up || field.changed();
+    let searching = !search.query.trim().is_empty();
+    let mut chosen = None;
+    ui.add_space(4.0);
+    egui::ScrollArea::vertical()
+        .max_height(CATEGORY_LIST_HEIGHT)
+        .show(ui, |ui| {
+            if rows.is_empty() {
+                ui.label(RichText::new(tr!("Aucune catégorie trouvée")).color(pal.muted));
+            }
+            for (i, row) in rows.iter().enumerate() {
+                let c = row.and_then(|id| document.category(id));
+                let text = match c {
+                    None => RichText::new(tr!("Aucune catégorie")),
+                    Some(c) => {
+                        let style = styles.get(&c.id).copied();
+                        let glyph = style.map_or(icon::TAG, |s| s.icon);
+                        // Filtrée, une sous-catégorie est précédée de sa famille.
+                        let label = if searching && c.is_child {
+                            let full = document.category_label(c.id);
+                            full.map_or(c.name.clone(), |l| l.to_string())
+                        } else {
+                            c.name.clone()
+                        };
+                        let indent = if c.is_child && !searching {
+                            "      "
+                        } else {
+                            ""
+                        };
+                        let mut text = RichText::new(format!("{indent}{glyph}  {label}"));
+                        if !c.is_child {
+                            text = text.family(crate::theme::semibold());
+                        }
+                        if let Some(s) = style {
+                            text = text.color(crate::theme::category_color(&pal, s.color));
+                        }
+                        text
+                    }
+                };
+                let response = ui.selectable_label(i == search.pick, text);
+                if scroll && i == search.pick {
+                    response.scroll_to_me(None);
+                }
+                if response.clicked() {
+                    chosen = Some(*row);
+                }
+            }
+        });
+    if enter {
+        chosen = chosen.or(rows.get(search.pick).copied());
+    }
+    if let Some(row) = chosen {
+        *category = row;
+    }
+    search.pass = pass;
+    search.age = search.age.saturating_add(1);
+    if chosen.is_some() || escape {
+        search = CategorySearch::default();
+        ui.close();
+    }
+    ui.data_mut(|d| d.insert_temp(id, search));
+}
+
 fn category_combo_impl(
     parent: &mut egui::Ui,
     id: &str,
@@ -347,7 +528,8 @@ fn category_combo_impl(
     let mut combo = Combo::new(id)
         .selected_text(selected)
         .width(width - ui.spacing().button_padding.x)
-        .height(420.0);
+        .height(CATEGORY_LIST_HEIGHT + 80.0)
+        .keep_open();
     if fixed {
         combo = combo.truncate();
     }
@@ -360,20 +542,7 @@ fn category_combo_impl(
     }
     let ui = &mut area;
     let shown = combo.show_ui(ui, |ui| {
-        ui.selectable_value(category, None, tr!("Aucune catégorie"));
-        for c in &document.categories {
-            let style = styles.get(&c.id).copied();
-            let glyph = style.map_or(icon::TAG, |s| s.icon);
-            let indent = if c.is_child { "      " } else { "" };
-            let mut text = RichText::new(format!("{indent}{glyph}  {}", c.name));
-            if !c.is_child {
-                text = text.family(crate::theme::semibold());
-            }
-            if let Some(s) = style {
-                text = text.color(crate::theme::category_color(&pal, s.color));
-            }
-            ui.selectable_value(category, Some(c.id), text);
-        }
+        category_picker(ui, document, styles, category, width);
     });
     // Libellé coupé (catégorie et sous-catégorie longues) : en entier au survol.
     if fixed
@@ -581,4 +750,40 @@ where
         *value = v;
     }
     changed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn category_search_ignores_accents_and_finds_families() {
+        let mut document = Document::default();
+        for (id, name, is_child) in [
+            (1, "Habitation", false),
+            (2, "Électricité", true),
+            (3, "Loyer", true),
+            (4, "Loisirs", false),
+            (5, "Cinéma", true),
+        ] {
+            document.categories.push(bp_core::model::Category {
+                id,
+                name: name.into(),
+                is_child,
+            });
+        }
+        let search = |query: &str| {
+            let (rows, best) = matching_categories(&document, query);
+            (rows.iter().flatten().copied().collect::<Vec<_>>(), best)
+        };
+        assert_eq!(search("").0, [1, 2, 3, 4, 5]);
+        assert_eq!(search("electr"), (vec![2], 0));
+        // Une famille amène ses sous-catégories, elle-même en tête.
+        assert_eq!(search("habi"), (vec![1, 2, 3], 0));
+        assert_eq!(search("habi loy"), (vec![3], 0));
+        assert_eq!(search("LOI CINE"), (vec![5], 0));
+        // Le nom qui commence par le texte passe avant celui qui le contient.
+        assert_eq!(search("lo").1, 0);
+        assert!(search("zzz").0.is_empty());
+    }
 }

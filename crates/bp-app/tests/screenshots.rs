@@ -2315,6 +2315,85 @@ fn payee_double_click() {
     }
 }
 
+/// « Dupliquer » remplit une nouvelle saisie ; dans la liste des catégories,
+/// quelques lettres et Entrée suffisent ; Échap ferme la liste, pas la saisie.
+#[test]
+#[ignore]
+fn duplicate_and_category_search() {
+    let file = PathBuf::from(std::env::var("BP_SCREENSHOT_FILE").expect("BP_SCREENSHOT_FILE"));
+    let mut h = Harness::builder()
+        .with_size(egui::vec2(1440.0, 900.0))
+        .with_step_dt(0.05)
+        .wgpu()
+        .build_eframe(|cc| {
+            bankperfect::theme::install(&cc.egui_ctx);
+            let mut app = bankperfect::BankPerfectApp::with_settings(None, Default::default());
+            app.open_file(file.clone());
+            app
+        });
+    let save = |h: &mut Harness<'_, bankperfect::BankPerfectApp>, name: &str| {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/screenshots");
+        std::fs::create_dir_all(&dir).unwrap();
+        let image = h.render().expect("rendu");
+        image.save(dir.join(format!("{name}.png"))).unwrap();
+    };
+    h.run_steps(8);
+    // Ligne « VIR RECU ENTREPRISE », puis Ctrl+Maj+D.
+    click_at(&mut h, egui::pos2(700.0, 643.0));
+    h.run_steps(8);
+    h.key_press_modifiers(
+        egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+        egui::Key::D,
+    );
+    h.run_steps(16);
+    assert!(h.query_by_label("Nouvelle opération").is_some());
+    let values: Vec<String> = h
+        .query_all_by_role(egui::accesskit::Role::TextInput)
+        .filter_map(|n| n.value())
+        .collect();
+    assert!(
+        values.iter().any(|v| v == "VIR RECU ENTREPRISE"),
+        "{values:?}"
+    );
+    save(&mut h, "dupliquer");
+
+    let combo = egui::pos2(1180.0, 603.0);
+    let typed = |h: &mut Harness<'_, bankperfect::BankPerfectApp>, text: &str| {
+        click_at(h, combo);
+        h.run_steps(6);
+        for c in text.chars() {
+            h.event(egui::Event::Text(c.to_string()));
+        }
+        h.run_steps(6);
+    };
+    typed(&mut h, "epice");
+    save(&mut h, "categorie-recherche");
+    let found = |h: &Harness<'_, bankperfect::BankPerfectApp>| {
+        h.query_all_by_label_contains("Alimentation > Epicerie")
+            .count()
+    };
+    assert!(found(&h) > 0, "recherche sans résultat");
+    h.key_press(egui::Key::Escape);
+    h.run_steps(8);
+    assert_eq!(found(&h), 0, "liste encore ouverte");
+    assert!(
+        h.query_by_label_contains("Enregistrer").is_some(),
+        "saisie fermée"
+    );
+    typed(&mut h, "epice");
+    h.key_press(egui::Key::Enter);
+    h.run_steps(8);
+    save(&mut h, "categorie-choisie");
+    assert!(
+        h.query_all_by_role(egui::accesskit::Role::ComboBox)
+            .any(|n| n.value().is_some_and(|v| v.contains("Epicerie"))
+                || n.accesskit_node()
+                    .label()
+                    .is_some_and(|v| v.contains("Epicerie"))),
+        "catégorie non choisie"
+    );
+}
+
 /// Pointage simple (option) : Espace pointe la ligne (une coche), un second
 /// Espace la remet à « non pointée ».
 #[test]

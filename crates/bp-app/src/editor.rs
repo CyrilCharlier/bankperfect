@@ -164,6 +164,18 @@ impl Editor {
         }
     }
 
+    /// Nouvelle opération reprise d'une ligne existante : à la date du jour,
+    /// non pointée, sans lien avec l'original.
+    pub fn duplicate(document: &Document, account: usize, index: usize) -> Self {
+        let mut editor = Self::edit(document, account, index);
+        editor.target = None;
+        editor.date = Date::today().to_string();
+        editor.tack = Tack::None;
+        editor.original_tack = None;
+        remove_links(&mut editor.extra);
+        editor
+    }
+
     /// Place le curseur dans le champ date (F8).
     pub fn focus_date(&mut self) {
         self.focus_requested = true;
@@ -1442,10 +1454,7 @@ impl Editor {
         } else {
             Date::today()
         };
-        // Ni liée à la ligne sœur du transfert d'origine.
-        op.extra.retain(|(key, _)| {
-            key != bp_core::split::SISTER_ACCOUNT_KEY && key != bp_core::split::SISTER_LINE_KEY
-        });
+        remove_links(&mut op.extra);
         EditorAction::Save(None, op)
     }
 
@@ -1561,6 +1570,17 @@ fn mode_is_debit(document: &Document, mode: &Mode) -> bool {
             .find(|m| &m.name == name)
             .is_none_or(|m| m.debit),
     }
+}
+
+/// Retire d'une copie ce qui désigne l'opération d'origine : ligne sœur d'un
+/// transfert et identifiant de la banque, qui la ferait prendre pour
+/// l'original à l'import suivant.
+fn remove_links(extra: &mut Vec<(String, String)>) {
+    extra.retain(|(key, _)| {
+        key != bp_core::split::SISTER_ACCOUNT_KEY
+            && key != bp_core::split::SISTER_LINE_KEY
+            && key != bp_core::import::FITID_KEY
+    });
 }
 
 fn known_payees(document: &Document, account: usize) -> Vec<String> {
@@ -1789,9 +1809,22 @@ mod tests {
         op.extra = vec![
             (bp_core::split::SISTER_ACCOUNT_KEY.into(), "b".into()),
             (bp_core::split::SISTER_LINE_KEY.into(), "7".into()),
+            (bp_core::import::FITID_KEY.into(), "A1".into()),
             ("note".into(), "garder".into()),
         ];
         let document = document(op);
+        let mut copy = Editor::duplicate(&document, 0, 0);
+        assert!(copy.target.is_none());
+        match copy.validate() {
+            EditorAction::Save(None, copy) => {
+                assert_eq!(copy.payee, "Fnac");
+                assert_eq!(copy.amount, Amount::from_cents(-123_456));
+                assert_eq!(copy.date, Date::today());
+                assert_eq!(copy.tack, Tack::None);
+                assert_eq!(copy.extra, vec![("note".into(), "garder".into())]);
+            }
+            _ => panic!("duplication refusée"),
+        }
         let mut editor = Editor::edit(&document, 0, 0);
         editor.date = "15/03/2024".into();
         match editor.validate_as_new() {

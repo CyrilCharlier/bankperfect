@@ -43,11 +43,19 @@ Pour la date, tapez seulement le jour (15 donne le 15 du mois en cours) ou le jo
 
 Pendant que vous tapez le tiers, BankPerfect propose ceux que vous avez déjà utilisés. `F10` recopie la dernière opération de ce tiers (mode, catégorie, montant). `F9` devine la catégorie.
 
+Un double-clic dans le champ **Tiers** ouvre la liste des tiers mémorisés ; un double-clic sur l'un d'eux remplit la saisie.
+
+Dans la liste des catégories, tapez quelques lettres pour ne garder que celles qui correspondent, puis `Entrée` pour choisir.
+
 Le curseur de texte saute directement à sa place. Si vous préférez qu'il glisse en douceur d'une position à l'autre, cochez **Curseur de texte animé** dans **Outils › Options…**, onglet **Affichage**.
 
 ### Modifier une opération
 
 Double-cliquez sur la ligne, ou sélectionnez-la et tapez `Entrée`. Corrigez, puis cliquez sur **Enregistrer**. **Annuler** ou `Échap` referme le formulaire sans rien changer.
+
+### Dupliquer une opération
+
+Clic droit sur la ligne, puis **Dupliquer l'opération…** (`Ctrl+Maj+D`) : la saisie s'ouvre déjà remplie, à la date du jour et non pointée. Changez ce qu'il faut, puis enregistrez. Pour un transfert entre comptes, passez par la fenêtre de transfert.
 
 ### Supprimer, copier, déplacer
 
@@ -321,6 +329,7 @@ La même fenêtre permet de **Changer le mot de passe**, de créer une **Nouvell
 - `Début` et `Fin` : haut ou bas de l'écran ; `Ctrl+Début` et `Ctrl+Fin` : première ou dernière ligne
 - `Maj` avec ces touches : étendre la sélection
 - `Ctrl+X`, `Ctrl+C`, `Ctrl+V` : couper, copier, coller des lignes
+- `Ctrl+Maj+D` : dupliquer l'opération sélectionnée
 - `Ctrl+Tab` et `Ctrl+Maj+Tab` : compte suivant ou précédent
 - `F8` : aller au formulaire de saisie
 

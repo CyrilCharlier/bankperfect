@@ -43,11 +43,19 @@ For the date, type just the day (15 gives the 15th of the current month) or the 
 
 While you type the payee, BankPerfect suggests the ones you have already used. `F10` copies the last transaction of that payee (method, category, amount). `F9` guesses the category.
 
+Double-clicking the **Payee** field opens the list of saved payees; double-clicking one of them fills the entry.
+
+In the category list, type a few letters to keep only the matching ones, then press `Enter` to choose.
+
 The text cursor jumps straight to its place. If you prefer it to glide smoothly from one position to the next, tick **Animated text cursor** in **Tools › Options…**, **View** tab.
 
 ### Editing a transaction
 
 Double-click the row, or select it and press `Enter`. Make your changes, then click **Save**. **Cancel** or `Esc` closes the form without changing anything.
+
+### Duplicating a transaction
+
+Right-click the row, then **Duplicate transaction…** (`Ctrl+Shift+D`): the entry form opens already filled in, with today's date and not cleared. Change what you need, then save. For a transfer between accounts, use the transfer window.
 
 ### Deleting, copying, moving
 
@@ -321,6 +329,7 @@ The same window lets you **Change password**, create a **New recovery phrase** o
 - `Home` and `End`: top or bottom of the screen; `Ctrl+Home` and `Ctrl+End`: first or last row
 - `Shift` with these keys: extend the selection
 - `Ctrl+X`, `Ctrl+C`, `Ctrl+V`: cut, copy, paste rows
+- `Ctrl+Shift+D`: duplicate the selected transaction
 - `Ctrl+Tab` and `Ctrl+Shift+Tab`: next or previous account
 - `F8`: go to the entry form
 

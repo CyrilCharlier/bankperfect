@@ -1199,6 +1199,7 @@ pub fn show(ui: &mut egui::Ui, doc: &mut OpenDoc) -> GridAction {
                         }
                     };
                     entry(ui, EditOperation);
+                    entry(ui, DuplicateOperation);
                     entry(ui, Tack);
                     entry(ui, SetMarkDate);
                     crate::menu::separator(ui);
