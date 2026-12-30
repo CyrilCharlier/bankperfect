@@ -2200,6 +2200,121 @@ fn payee_autocomplete() {
     assert!(payee(&h).len() > typed.len(), "Entrée n'a rien reporté");
 }
 
+/// Double-clic dans le champ tiers : la liste des tiers s'ouvre ; un
+/// double-clic sur un tiers remplit la saisie ; Échap ferme la liste sans
+/// toucher à la saisie. Dans le panneau comme dans la barre du bas.
+/// Travaille sur une copie de `BP_SCREENSHOT_FILE`, avec deux tiers ajoutés.
+#[test]
+#[ignore]
+fn payee_double_click() {
+    let source = std::env::var("BP_SCREENSHOT_FILE").expect("BP_SCREENSHOT_FILE");
+    let mut opened = bp_core::file::open(source.as_ref(), None).unwrap();
+    for (caption, details) in [("Zèbre assurances", "Contrat 42"), ("Zinc du coin", "")] {
+        opened.document.payees.push(bp_core::model::Payee {
+            caption: caption.into(),
+            mode: Default::default(),
+            category: None,
+            payee: String::new(),
+            details: details.into(),
+            amount: "12,50".into(),
+        });
+    }
+    let file = tempfile_dir().join("tiers.bp");
+    let protection = bp_core::format_v6::Protection::none().unwrap();
+    bp_core::file::save(&file, &opened.document, &protection).unwrap();
+
+    type App<'a> = Harness<'a, bankperfect::BankPerfectApp>;
+    let double_click = |h: &mut App<'_>, pos: egui::Pos2| {
+        h.event(egui::Event::PointerMoved(pos));
+        // Un évènement par image, à 0,05 s : sous le délai du double-clic (0,3 s).
+        for _ in 0..2 {
+            for pressed in [true, false] {
+                h.event(egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                });
+            }
+        }
+        h.run_steps(12);
+    };
+    let fields = |h: &App<'_>| -> Vec<String> {
+        h.query_all_by_role(egui::accesskit::Role::TextInput)
+            .filter_map(|n| n.value())
+            .collect()
+    };
+    let save = |h: &mut App<'_>, name: &str| {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/screenshots");
+        std::fs::create_dir_all(&dir).unwrap();
+        let image = h.render().expect("rendu");
+        image.save(dir.join(format!("{name}.png"))).unwrap();
+    };
+
+    for bottom in [false, true] {
+        let mut h = Harness::builder()
+            .with_size(egui::vec2(1440.0, 900.0))
+            .with_step_dt(0.05)
+            .wgpu()
+            .build_eframe(|cc| {
+                bankperfect::theme::install(&cc.egui_ctx);
+                let mut settings = bankperfect::Settings::default();
+                settings.entry_at_bottom = bottom;
+                let mut app = bankperfect::BankPerfectApp::with_settings(None, settings);
+                app.open_file(file.clone());
+                app
+            });
+        h.run_steps(12);
+        if !bottom {
+            h.get_by_label_contains("Nouvelle opération").click();
+        }
+        h.run_steps(12);
+        // Le champ tiers : celui dont l'indication est affichée.
+        let hint = if bottom {
+            "Tiers"
+        } else {
+            "Commerçant, organisme, personne…"
+        };
+        let pos = h
+            .query_all_by_role(egui::accesskit::Role::TextInput)
+            .find(|n| n.accesskit_node().placeholder() == Some(hint))
+            .expect("champ tiers")
+            .rect()
+            .center();
+        click_at(&mut h, pos);
+        h.event(egui::Event::Text("zin".into()));
+        h.run_steps(12);
+        double_click(&mut h, pos);
+        h.run_steps(12);
+        save(&mut h, &format!("tiers-liste-{bottom}"));
+        assert!(
+            h.query_by_label("Zèbre assurances").is_some(),
+            "liste absente"
+        );
+
+        // Échap : la liste se ferme, la saisie reste.
+        h.key_press(egui::Key::Escape);
+        h.run_steps(12);
+        assert!(h.query_by_label("Zèbre assurances").is_none());
+        assert!(fields(&h).iter().any(|v| v == "zin"), "saisie perdue");
+
+        double_click(&mut h, pos);
+        h.run_steps(12);
+        let row = h.get_by_label("Zèbre assurances").rect().center();
+        double_click(&mut h, row);
+        h.run_steps(12);
+        let values = fields(&h);
+        assert!(h.query_by_label("Rechercher un tiers").is_none());
+        for expected in ["Zèbre assurances", "Contrat 42", "12,50"] {
+            assert!(
+                values.iter().any(|v| v == expected),
+                "{expected} : {values:?}"
+            );
+        }
+        save(&mut h, &format!("tiers-rempli-{bottom}"));
+    }
+}
+
 /// Pointage simple (option) : Espace pointe la ligne (une coche), un second
 /// Espace la remet à « non pointée ».
 #[test]

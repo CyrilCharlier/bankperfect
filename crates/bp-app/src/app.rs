@@ -3098,6 +3098,17 @@ impl BankPerfectApp {
                 self.editor = Some(Editor::new_operation(&doc.document, doc.account).quiet())
             }
             EditorAction::Close => self.editor = None,
+            EditorAction::ChoosePayee => {
+                let form = crate::manage_ui::ManageForm::new(doc, crate::manage_ui::Tab::Payees);
+                let current = self
+                    .editor
+                    .as_ref()
+                    .and_then(|e| e.matching_payee(&doc.document));
+                self.tool = Some(crate::tools::Tool::Manage(match current {
+                    Some(index) => form.with_payee(index),
+                    None => form,
+                }));
+            }
             EditorAction::Save(target, op) => {
                 let locked =
                     doc.locked && target.is_some_and(|i| doc.operation(i).tack == Tack::Reconciled);
@@ -3306,6 +3317,16 @@ impl BankPerfectApp {
                     ));
                 }
                 crate::tools::Outcome::Switch(tool) => self.tool = Some(*tool),
+                crate::tools::Outcome::UsePayee(payee) => {
+                    self.tool = None;
+                    if let Some(doc) = &self.doc {
+                        self.editor
+                            .get_or_insert_with(|| {
+                                Editor::new_operation(&doc.document, doc.account)
+                            })
+                            .use_payee(&doc.document, payee);
+                    }
+                }
                 crate::tools::Outcome::Reopen(path, message) => {
                     self.tool = None;
                     if let Some(doc) = &mut self.doc {

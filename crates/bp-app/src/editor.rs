@@ -95,6 +95,8 @@ const WAND_WIDTH: f32 = 36.0;
 pub enum EditorAction {
     None,
     Save(Option<usize>, Operation),
+    /// Double-clic dans le champ tiers : choisir dans la liste des tiers.
+    ChoosePayee,
     Close,
 }
 
@@ -312,6 +314,10 @@ impl Editor {
                     );
                     let response = whole_text_on_hover(ui, response, &self.payee);
                     self.after_payee_field(ui, document, &response);
+                    if response.double_clicked() {
+                        self.payee_closed = true;
+                        action = EditorAction::ChoosePayee;
+                    }
                     if self.payee_list_shown(ui, &response) {
                         self.payee_suggestions(ui, document, None);
                     }
@@ -438,6 +444,12 @@ impl Editor {
             ui.separator();
         });
 
+        // Une fenêtre ouverte par-dessus (liste des tiers…) garde ses touches :
+        // Échap la ferme sans perdre la saisie en cours.
+        let layer = ui.layer_id();
+        if !ui.memory(|m| m.allows_interaction(layer)) {
+            return action;
+        }
         let (enter, escape, load, clear, guess) = ui.input_mut(|i| {
             (
                 (i.modifiers.command && i.key_pressed(Key::Enter)).then_some(i.modifiers.shift),
@@ -589,6 +601,7 @@ impl Editor {
         };
         let mut payee_rect = None;
         let mut payee_list = false;
+        let mut choose_payee = false;
         let color = if self.credit {
             pal.positive
         } else {
@@ -630,6 +643,10 @@ impl Editor {
             );
             let payee = whole_text_on_hover(ui, payee, &this.payee);
             this.after_payee_field(ui, document, &payee);
+            if payee.double_clicked() {
+                this.payee_closed = true;
+                choose_payee = true;
+            }
             *focused |= payee.has_focus();
             payee_list = this.payee_list_shown(ui, &payee);
             payee_rect = Some(payee.rect);
@@ -733,6 +750,9 @@ impl Editor {
         }
         if payee_list {
             self.payee_suggestions(ui, document, payee_rect);
+        }
+        if choose_payee {
+            action = EditorAction::ChoosePayee;
         }
         if std::mem::take(&mut self.pending_submit) {
             action = self.validate();
@@ -1185,6 +1205,32 @@ impl Editor {
         self.payee_pick = None;
         self.payee_list = None;
         self.payee_refocus = true;
+    }
+
+    /// Tiers mémorisé qui correspond au texte saisi : même nom, sinon le
+    /// premier qui le contient. Sélectionné à l'ouverture de la liste.
+    pub fn matching_payee(&self, document: &Document) -> Option<usize> {
+        let needle = bp_core::filter::normalize(self.payee.trim());
+        if needle.is_empty() {
+            return None;
+        }
+        let same = |text: &str| bp_core::filter::normalize(text.trim()) == needle;
+        let payees = &document.payees;
+        payees
+            .iter()
+            .position(|p| same(&p.caption) || same(&p.payee))
+            .or_else(|| {
+                payees
+                    .iter()
+                    .position(|p| bp_core::filter::normalize(&p.caption).contains(&needle))
+            })
+    }
+
+    /// Remplit la saisie avec un tiers choisi dans la liste des tiers.
+    pub fn use_payee(&mut self, document: &Document, payee: bp_core::model::Payee) {
+        self.pick_payee(document, PayeeChoice::Memorized(payee));
+        self.focus_requested = false;
+        self.error = None;
     }
 
     /// Avertissement (sans blocage) quand le sens du montant saisi contredit

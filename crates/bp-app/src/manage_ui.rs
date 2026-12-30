@@ -34,6 +34,10 @@ pub struct ManageForm {
     new_category: Option<(String, bool)>,
     with_children: bool,
     payee_search: String,
+    /// Amener le tiers sélectionné à l'écran (à l'ouverture).
+    scroll_to_payee: bool,
+    /// Tiers double-cliqué, à reporter dans la saisie.
+    use_payee: Option<usize>,
     confirm: Option<ConfirmDelete>,
     message: Option<String>,
     /// Compte (`Account::uid`) pour lequel le sélecteur d'image est ouvert.
@@ -226,6 +230,8 @@ impl ManageForm {
             new_category: None,
             with_children: true,
             payee_search: String::new(),
+            scroll_to_payee: false,
+            use_payee: None,
             confirm: None,
             message: None,
             logo_target: None,
@@ -236,6 +242,7 @@ impl ManageForm {
     /// Ouvre la fenêtre sur un tiers mémorisé.
     pub fn with_payee(mut self, index: usize) -> Self {
         self.payee = Some(index);
+        self.scroll_to_payee = true;
         self
     }
 
@@ -340,6 +347,13 @@ impl ManageForm {
                 }
             });
         });
+        if let Some(payee) = self
+            .use_payee
+            .take()
+            .and_then(|i| doc.document.payees.get(i))
+        {
+            outcome = Outcome::UsePayee(payee.clone());
+        }
         outcome
     }
 
@@ -1277,7 +1291,9 @@ impl ManageForm {
         let mut clicked = None;
         let mut create = false;
         let mut delete = None;
+        let mut used = None;
         let selected = self.payee;
+        let scroll = std::mem::take(&mut self.scroll_to_payee);
         Self::list_card(
             ui,
             width,
@@ -1300,9 +1316,9 @@ impl ManageForm {
                         Some(p.payee.as_str())
                     };
                     let title = RichText::new(&p.caption).family(crate::theme::medium());
-                    if list_row(
+                    let row = list_row(
                         ui,
-                        self.payee == Some(i),
+                        selected == Some(i),
                         0.0,
                         glyph,
                         color,
@@ -1310,9 +1326,15 @@ impl ManageForm {
                         subtitle,
                         None,
                     )
-                    .clicked()
-                    {
+                    .on_hover_text(tr!("Double-clic : remplir la saisie avec ce tiers"));
+                    if scroll && selected == Some(i) {
+                        row.scroll_to_me(Some(egui::Align::Center));
+                    }
+                    if row.clicked() {
                         clicked = Some(i);
+                    }
+                    if row.double_clicked() {
+                        used = Some(i);
                     }
                 }
             },
@@ -1349,6 +1371,9 @@ impl ManageForm {
                 d.payees.len() - 1
             });
             clicked = Some(index);
+        }
+        if used.is_some() {
+            self.use_payee = used;
         }
         if let Some(i) = delete {
             self.confirm = Some(ConfirmDelete::Payee(i));

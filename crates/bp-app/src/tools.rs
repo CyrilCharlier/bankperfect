@@ -60,6 +60,8 @@ pub enum Outcome {
     Protected(String),
     /// Remplacer cette fenêtre par une autre.
     Switch(Box<Tool>),
+    /// Fermer et remplir la saisie avec ce tiers mémorisé.
+    UsePayee(bp_core::model::Payee),
 }
 
 impl Tool {

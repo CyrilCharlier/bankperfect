@@ -362,6 +362,10 @@ pub const ENTRIES: &[(&str, &str)] = &[
         "No categories found in this file",
     ),
     ("Rechercher un tiers", "Search payees"),
+    (
+        "Double-clic : remplir la saisie avec ce tiers",
+        "Double-click: fill the entry with this payee",
+    ),
     ("Nouveau tiers", "New payee"),
     ("Supprimer le tiers", "Delete payee"),
     (
