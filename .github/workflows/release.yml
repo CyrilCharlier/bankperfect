@@ -15,7 +15,25 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Licences des composants liés dans l'exécutable, jointes à chaque archive.
+  licences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Licences tierces
+        run: |
+          cargo install cargo-about --locked --features cli --version 0.9.3
+          ./packaging/third-party-licenses.sh THIRD-PARTY-LICENSES.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licences
+          path: THIRD-PARTY-LICENSES.txt
+          if-no-files-found: error
+
   linux:
+    needs: licences
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +45,9 @@ jobs:
           sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
       - name: Construction
         run: cargo build --release --locked -p bankperfect
+      - uses: actions/download-artifact@v4
+        with:
+          name: licences
       - name: Archive
         run: |
           # Hors tag (lancement manuel), le nom de branche peut contenir « / ».
@@ -34,7 +55,7 @@ jobs:
           VERSION="${VERSION//\//-}"
           DIR="bankperfect-${VERSION}-linux-x86_64"
           mkdir -p "$DIR/icons"
-          cp target/release/bankperfect LICENSE README.md "$DIR/"
+          cp target/release/bankperfect LICENSE THIRD-PARTY-LICENSES.txt README.md "$DIR/"
           cp packaging/linux/bankperfect.desktop packaging/linux/bankperfect-mime.xml packaging/linux/install.sh "$DIR/"
           for s in 16 32 48 64 128 256 512; do cp "crates/bp-app/assets/icon/bankperfect-$s.png" "$DIR/icons/"; done
           cp crates/bp-app/assets/icon/bankperfect.svg "$DIR/icons/"
@@ -46,10 +67,14 @@ jobs:
           path: bankperfect-*-linux-x86_64.tar.gz
 
   windows:
+    needs: licences
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          name: licences
       - uses: Swatinem/rust-cache@v2
       - name: Construction
         run: cargo build --release --locked -p bankperfect
@@ -102,7 +127,7 @@ jobs:
           $dir = "msix"
           New-Item -ItemType Directory "$dir/Assets" -Force | Out-Null
           Copy-Item packaging/msix/Assets/* "$dir/Assets/"
-          Copy-Item target/release/bankperfect.exe, LICENSE $dir
+          Copy-Item target/release/bankperfect.exe, LICENSE, THIRD-PARTY-LICENSES.txt $dir
           $manifest = Get-Content packaging/msix/AppxManifest.xml -Raw
           $manifest = $manifest.Replace("@IDENTITY_NAME@", $env:MSIX_IDENTITY_NAME)
           $manifest = $manifest.Replace("@PUBLISHER_DISPLAY_NAME@", $env:MSIX_PUBLISHER_DISPLAY_NAME)
@@ -133,7 +158,7 @@ jobs:
           $version = "$env:GITHUB_REF_NAME".TrimStart("v").Replace("/", "-")
           $dir = "bankperfect-$version-windows-x86_64"
           New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item target/release/bankperfect.exe, LICENSE, README.md $dir
+          Copy-Item target/release/bankperfect.exe, LICENSE, THIRD-PARTY-LICENSES.txt, README.md $dir
           Compress-Archive -Path "$dir/*" -DestinationPath "$dir.zip"
       - uses: actions/upload-artifact@v4
         with:
@@ -141,6 +166,7 @@ jobs:
           path: bankperfect-*-windows-x86_64.zip
 
   macos:
+    needs: licences
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -152,6 +178,9 @@ jobs:
         run: |
           cargo build --release --locked -p bankperfect --target aarch64-apple-darwin
           cargo build --release --locked -p bankperfect --target x86_64-apple-darwin
+      - uses: actions/download-artifact@v4
+        with:
+          name: licences
       - name: Application universelle
         run: |
           # Hors tag (lancement manuel), le nom de branche peut contenir « / ».
@@ -163,6 +192,7 @@ jobs:
             target/aarch64-apple-darwin/release/bankperfect \
             target/x86_64-apple-darwin/release/bankperfect
           sed "s/@VERSION@/$VERSION/g" packaging/macos/Info.plist > "$APP/Contents/Info.plist"
+          cp LICENSE THIRD-PARTY-LICENSES.txt "$APP/Contents/Resources/"
           ICONSET=bankperfect.iconset
           mkdir "$ICONSET"
           for s in 16 32 128 256 512; do

@@ -82,4 +82,4 @@ The repository contains three crates:
 
 ## License
 
-[MIT](LICENSE) © Fabio Chelly
+[MIT](LICENSE) © Fabio Chelly. The licenses of the third-party components (Rust crates, Luau, fonts) are in `THIRD-PARTY-LICENSES.txt`, included in every archive.

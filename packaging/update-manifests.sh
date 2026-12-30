@@ -16,6 +16,11 @@ sed -i -E "s/^pkgver=.*/pkgver=${version}/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sum
 for f in "$root"/packaging/winget/*.yaml; do
   sed -i -E "s/^PackageVersion: .*/PackageVersion: ${version}/; s#download/v[^/]+/bankperfect-[^/]+-windows#download/v${version}/bankperfect-${version}-windows#; s/InstallerSha256: .*/InstallerSha256: '${windows}'/; s#releases/tag/v[^ ]+#releases/tag/v${version}#" "$f"
 done
+if command -v makepkg >/dev/null; then
+  (cd "$root/packaging/aur" && makepkg --printsrcinfo > .SRCINFO)
+else
+  echo "makepkg absent : packaging/aur/.SRCINFO n'est pas à jour." >&2
+fi
 echo "Manifestes mis à jour pour ${version}."
-echo "AUR : cd packaging/aur && makepkg --printsrcinfo > .SRCINFO, puis pousser vers aur.archlinux.org/bankperfect-bin.git"
+echo "AUR : pousser PKGBUILD et .SRCINFO vers aur.archlinux.org/bankperfect-bin.git"
 echo "winget : wingetcreate submit packaging/winget (ou PR vers microsoft/winget-pkgs)"

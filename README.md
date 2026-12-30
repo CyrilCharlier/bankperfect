@@ -82,4 +82,4 @@ Le dépôt contient trois crates :
 
 ## Licence
 
-[MIT](LICENSE) © Fabio Chelly
+[MIT](LICENSE) © Fabio Chelly. Les licences des composants tiers (crates Rust, Luau, polices) sont dans `THIRD-PARTY-LICENSES.txt`, joint à chaque archive.

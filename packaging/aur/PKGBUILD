@@ -2,11 +2,21 @@
 pkgname=bankperfect-bin
 pkgver=9.11.2
 pkgrel=1
-pkgdesc="Gestion de comptes bancaires personnels, rapide et moderne"
+pkgdesc='Personal bank account manager: transactions, reconciliation, budgets and reports (binary release)'
 arch=('x86_64')
 url="https://github.com/fabiochelly/bankperfect"
-license=('MIT')
-depends=('glibc' 'gcc-libs' 'libxkbcommon' 'wayland' 'libx11' 'vulkan-icd-loader' 'hicolor-icon-theme' 'xdg-desktop-portal')
+# BankPerfect est sous MIT ; les autres licences sont celles des composants liés
+# dans le binaire (détail dans THIRD-PARTY-LICENSES.txt).
+license=('MIT' 'Apache-2.0' 'BSD-2-Clause' 'BSD-3-Clause' 'Bitstream-Vera'
+         'CC0-1.0' 'CDLA-Permissive-2.0' 'ISC' 'LicenseRef-Ubuntu-font-1.0'
+         'MPL-2.0' 'OFL-1.1' 'Unicode-3.0' 'Zlib')
+# Beaucoup sont chargées à l'exécution (dlopen) : namcap ne les voit pas.
+depends=('dbus' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libglvnd' 'libstdc++'
+         'libx11' 'libxcb' 'libxcursor' 'libxi' 'libxkbcommon'
+         'libxkbcommon-x11' 'vulkan-icd-loader' 'wayland' 'xdg-desktop-portal'
+         'xdg-utils')
+optdepends=('vulkan-driver: Vulkan rendering, OpenGL is used otherwise'
+            'zenity: file dialogs without an XDG portal backend')
 provides=('bankperfect')
 conflicts=('bankperfect')
 source=("$url/releases/download/v$pkgver/bankperfect-$pkgver-linux-x86_64.tar.gz")
@@ -21,5 +31,5 @@ package() {
     install -Dm644 "icons/bankperfect-$s.png" "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/bankperfect.png"
   done
   install -Dm644 icons/bankperfect.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/bankperfect.svg"
-  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 LICENSE THIRD-PARTY-LICENSES.txt -t "$pkgdir/usr/share/licenses/$pkgname"
 }
