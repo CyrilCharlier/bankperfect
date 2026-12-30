@@ -993,6 +993,14 @@ pub fn show(ui: &mut egui::Ui, doc: &mut OpenDoc) -> GridAction {
                         } else if op.payee.starts_with(TRANSFER_FROM) {
                             let label = bp_core::split::payee_label(&op.payee);
                             (Some(icon::ARROW_DOWN_LEFT), label.into_owned())
+                        } else if bp_core::split::linked_uid(&op).is_some() {
+                            // Transfert dont le tiers a été réécrit.
+                            let glyph = if op.amount.is_negative() {
+                                icon::ARROW_UP_RIGHT
+                            } else {
+                                icon::ARROW_DOWN_LEFT
+                            };
+                            (Some(glyph), op.payee.clone())
                         } else {
                             (None, op.payee.clone())
                         };

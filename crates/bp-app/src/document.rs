@@ -940,8 +940,6 @@ impl OpenDoc {
 
     /// Ligne sœur (compte, ligne) d'une ligne de transfert du compte courant.
     pub fn sister_of(&self, index: usize) -> Option<(usize, usize)> {
-        let op = self.current_account().operations.get(index)?;
-        bp_core::split::transfer_direction(&op.payee)?;
         bp_core::split::find_sister(&self.document, self.account, index)
             .filter(|(a, _)| *a != self.account)
     }
@@ -1033,8 +1031,20 @@ impl OpenDoc {
         self.touch();
     }
 
+    /// Supprime les lignes sélectionnées. Les lignes sœurs des transferts,
+    /// dans les autres comptes, sont déliées : elles deviennent des virements.
     pub fn delete_selection(&mut self) {
-        self.snapshot(tr_mark!("suppression"));
+        let sisters: Vec<(usize, usize)> = self
+            .selection
+            .iter()
+            .filter_map(|&i| self.sister_of(i))
+            .collect();
+        let mut accounts = vec![self.account];
+        accounts.extend(sisters.iter().map(|(a, _)| *a));
+        self.snapshot_accounts(tr_mark!("suppression"), self.account, &accounts);
+        for (a, i) in sisters {
+            bp_core::split::unlink_transfer(&mut self.document.accounts[a].operations[i]);
+        }
         let ops = &mut self.document.accounts[self.account].operations;
         for &i in self.selection.iter().rev() {
             ops.remove(i);
@@ -1955,6 +1965,30 @@ mod tests {
         assert!(bp_core::split::transfer_direction(&other.payee).is_none());
         d.undo();
         assert_eq!(d.document, before);
+    }
+
+    /// Suppression d'une sélection : l'autre compte ne garde pas de lien
+    /// vers une ligne disparue, et tout s'annule.
+    #[test]
+    fn deleting_a_selection_unlinks_the_other_account() {
+        let mut d = doc_with_transfer();
+        let before = d.document.clone();
+        let line = d.current_account().operations.len() - 1;
+        d.selection = [0, line].into_iter().collect();
+        d.delete_selection();
+        let other = &d.document.accounts[1].operations[0];
+        assert!(other.payee.starts_with("Virement depuis"));
+        assert_eq!(other.extra(bp_core::split::SISTER_LINE_KEY), None);
+        assert!(d.undo());
+        assert_eq!(d.document, before);
+        // Une copie collée n'est pas liée à la ligne sœur de l'original.
+        d.selection = [line].into_iter().collect();
+        let copy = d.copy_selection();
+        d.paste(&copy);
+        let pasted = d.current_account().operations.len() - 1;
+        assert_eq!(d.sister_of(pasted), None);
+        assert!(d.operation(pasted).payee.starts_with("Virement vers"));
+        assert_eq!(d.sister_of(line), Some((1, 0)));
     }
 
     #[test]

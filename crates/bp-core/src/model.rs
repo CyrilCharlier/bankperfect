@@ -654,11 +654,17 @@ impl Document {
         current
     }
 
+    /// Prochain identifiant libre. Celui d'une ligne supprimée mais encore
+    /// citée par un transfert n'est pas repris : le lien mènerait ailleurs.
     pub fn next_operation_uid(&self) -> u64 {
         self.accounts
             .iter()
             .flat_map(|a| &a.operations)
-            .map(|op| op.uid)
+            .map(|op| {
+                // Une valeur aberrante du fichier ne doit pas épuiser les numéros.
+                let linked = crate::split::linked_uid(op).filter(|&uid| uid < 1 << 48);
+                op.uid.max(linked.unwrap_or(0))
+            })
             .max()
             .unwrap_or(0)
             + 1

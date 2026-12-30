@@ -174,8 +174,9 @@ pub fn next_cheque_number(account: &Account) -> String {
 }
 
 /// Colle des opérations copiées dans un compte : nouvel identifiant pour
-/// chacune, catégorie retirée si elle n'existe pas dans ce fichier. Renvoie
-/// les positions des lignes ajoutées.
+/// chacune, catégorie retirée si elle n'existe pas dans ce fichier. La copie
+/// d'un transfert n'a pas de ligne sœur : elle devient un simple virement.
+/// Renvoie les positions des lignes ajoutées.
 pub fn paste_operations(
     document: &mut Document,
     account: usize,
@@ -193,8 +194,15 @@ pub fn paste_operations(
             op.category = None;
         }
         let target = &mut document.accounts[account].operations;
-        added.push(target.len());
+        let line = target.len();
+        added.push(line);
         target.push(op);
+        let op = &target[line];
+        let transfer = crate::split::transfer_direction(&op.payee).is_some()
+            || crate::split::linked_uid(op).is_some();
+        if transfer && crate::split::find_sister(document, account, line).is_none() {
+            crate::split::unlink_transfer(&mut document.accounts[account].operations[line]);
+        }
     }
     added
 }

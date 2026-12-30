@@ -429,7 +429,7 @@ pub fn convert_to_transfer(
         .get(line)
         .ok_or(SplitError::LineNotFound)?
         .clone();
-    if transfer_direction(&op.payee).is_some() {
+    if transfer_direction(&op.payee).is_some() || find_sister(document, account, line).is_some() {
         return Err(SplitError::AlreadyTransfer);
     }
     let mode2 = reciprocal_mode(&op.mode).ok_or(SplitError::ModeNotConvertible)?;
@@ -472,39 +472,78 @@ pub fn convert_to_transfer(
 /// 1. Compte sœur : celui dont l'UID est `#sisterAccUid`, sinon celui dont le
 ///    nom suit « Transfert vers/depuis le compte » (casse ignorée à défaut
 ///    d'égalité exacte).
-/// 2. Ligne sœur : celle dont l'UId est `#sisterLineUid`, sinon la première
-///    ligne de même date, de tiers « Transfert » de sens opposé et de montant
-///    exactement opposé.
+/// 2. Ligne sœur : celle dont l'UId est `#sisterLineUid`, si elle renvoie bien
+///    à celle-ci ; sinon la première ligne de même date, de tiers
+///    « Transfert » de sens opposé et de montant exactement opposé, qui n'est
+///    pas déjà liée à une autre.
+///
+/// Deux lignes qui se citent l'une l'autre restent liées même si le tiers de
+/// l'une a changé (règle automatique, modification groupée…). À l'inverse, un
+/// lien resté sur une ligne supprimée ne mène jamais à une autre opération.
 pub fn find_sister(document: &Document, account: usize, line: usize) -> Option<LinePosition> {
     let op = document.accounts.get(account)?.operations.get(line)?;
-    let (direction, name) = transfer_direction(&op.payee)?;
+    let direction = transfer_direction(&op.payee);
+    let linked = linked_uid(op);
+    if direction.is_none() && linked.is_none() {
+        return None;
+    }
+    let name = direction.map(|(_, name)| name);
     let sister_account = op
         .extra(SISTER_ACCOUNT_KEY)
         .filter(|uid| !uid.is_empty())
         .and_then(|uid| document.accounts.iter().position(|a| a.uid == uid))
-        .or_else(|| document.accounts.iter().position(|a| a.name == name))
         .or_else(|| {
-            let lower = name.to_lowercase();
+            document
+                .accounts
+                .iter()
+                .position(|a| Some(&*a.name) == name)
+        })
+        .or_else(|| {
+            let lower = name?.to_lowercase();
             document
                 .accounts
                 .iter()
                 .position(|a| a.name.to_lowercase() == lower)
         })?;
     let ops = &document.accounts[sister_account].operations;
-    if let Some(uid) = op
-        .extra(SISTER_LINE_KEY)
-        .and_then(|v| v.trim().parse::<u64>().ok())
+    if let Some(uid) = linked
         && let Some(i) = ops.iter().position(|o| o.uid == uid)
     {
-        return Some((sister_account, i));
+        let answers = match linked_uid(&ops[i]) {
+            Some(back) => back == op.uid,
+            None => direction.is_some() && transfer_direction(&ops[i].payee).is_some(),
+        };
+        if answers {
+            return Some((sister_account, i));
+        }
     }
-    let opposite = match direction {
+    let opposite = match direction?.0 {
         TransferDirection::To => TRANSFER_FROM,
         TransferDirection::From => TRANSFER_TO,
     };
+    // Déjà liée, dans les deux sens, à une autre ligne de ce compte ?
+    let taken = |o: &Operation| {
+        linked_uid(o).is_some_and(|uid| {
+            uid != op.uid
+                && document.accounts[account]
+                    .operations
+                    .iter()
+                    .any(|other| other.uid == uid && linked_uid(other) == Some(o.uid))
+        })
+    };
     ops.iter()
-        .position(|o| o.date == op.date && o.payee.starts_with(opposite) && o.amount == -op.amount)
+        .position(|o| {
+            o.date == op.date
+                && o.payee.starts_with(opposite)
+                && o.amount == -op.amount
+                && !taken(o)
+        })
         .map(|i| (sister_account, i))
+}
+
+/// Identifiant de la ligne sœur enregistré dans une opération.
+pub fn linked_uid(op: &Operation) -> Option<u64> {
+    op.extra(SISTER_LINE_KEY)?.trim().parse().ok()
 }
 
 /// Recopie dans la ligne sœur `sister` la date, le détail, la catégorie et
@@ -895,6 +934,37 @@ mod tests {
             Err(SplitError::AccountNotFound)
         );
         assert_eq!(doc, before);
+    }
+
+    #[test]
+    fn links_survive_a_new_payee_but_never_reach_a_stranger() {
+        let mut doc = sample();
+        let request = TransferRequest {
+            date: Date::from_ymd(2024, 7, 1).unwrap(),
+            kind: TransferKind::Transfer,
+            details: String::new(),
+            category: None,
+            amount: Amount::from_cents(1_000),
+            from: 0,
+            to: 1,
+        };
+        let lines = create_transfer(&mut doc, &request).unwrap();
+        let (out, back) = (lines.first, lines.second);
+        // Tiers réécrit d'un seul côté : toujours liées, dans les deux sens.
+        doc.accounts[1].operations[back.1].payee = "Épargne".into();
+        assert_eq!(find_sister(&doc, out.0, out.1), Some(back));
+        assert_eq!(find_sister(&doc, back.0, back.1), Some(out));
+        // Ligne sœur supprimée : son identifiant n'est pas redonné…
+        let gone = doc.accounts[1].operations.remove(back.1);
+        assert!(doc.next_operation_uid() > gone.uid);
+        // … et, s'il l'a été par une version précédente, on n'y va pas.
+        let stranger = Operation {
+            payee: "Boulangerie".into(),
+            extra: Vec::new(),
+            ..gone
+        };
+        doc.accounts[1].operations.push(stranger);
+        assert_eq!(find_sister(&doc, out.0, out.1), None);
     }
 
     #[test]
