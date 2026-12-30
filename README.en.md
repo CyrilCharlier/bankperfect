@@ -34,7 +34,6 @@ BankPerfect 9 is a complete Rust rewrite of BankPerfect (originally written in D
 ## Installation
 
 <!-- derniere-rc:debut -->
-> **Latest test version: [9.13.0-rc.23](https://github.com/fabiochelly/bankperfect/releases/tag/v9.13.0-rc.23)**, recommended: it has the latest fixes. Direct download: [Windows](https://github.com/fabiochelly/bankperfect/releases/download/v9.13.0-rc.23/bankperfect-9.13.0-rc.23-windows-x86_64.zip) · [macOS](https://github.com/fabiochelly/bankperfect/releases/download/v9.13.0-rc.23/BankPerfect-9.13.0-rc.23-macos-universal.zip) · [Linux](https://github.com/fabiochelly/bankperfect/releases/download/v9.13.0-rc.23/bankperfect-9.13.0-rc.23-linux-x86_64.tar.gz)
 <!-- derniere-rc:fin -->
 
 Binaries are published on the [Releases](https://github.com/fabiochelly/bankperfect/releases) page.
