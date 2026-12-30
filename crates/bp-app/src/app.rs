@@ -2428,31 +2428,42 @@ impl BankPerfectApp {
             menu::begin_with_width(ui, 360.0);
             self.menu_command(ui, NewFile);
             self.menu_command(ui, Open);
-            let recent: Vec<String> = self
+            // Les fichiers supprimés ou déplacés ne sont pas proposés ; l'indice
+            // reste celui de la liste complète.
+            let recent: Vec<(usize, String)> = self
                 .settings
                 .recent_files
                 .iter()
+                .enumerate()
+                .filter(|(_, p)| p.exists())
                 .take(5)
-                .map(|p| {
-                    p.file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default()
+                .map(|(i, p)| {
+                    let name = p.file_name().map(|n| n.to_string_lossy().into_owned());
+                    (i, name.unwrap_or_default())
                 })
                 .collect();
             if !recent.is_empty() {
                 let mut open_recent = None;
+                let mut clear_recent = false;
                 menu::submenu(
                     ui,
                     Some(icon::CLOCK_COUNTER_CLOCKWISE),
                     tr!("Fichiers récents"),
                     |ui| {
-                        for (i, name) in recent.iter().enumerate() {
+                        for (i, name) in &recent {
                             if menu::item(ui, Some(icon::FILE), name, None).clicked() {
-                                open_recent = Some(i);
+                                open_recent = Some(*i);
                             }
                         }
+                        menu::separator(ui);
+                        let clear = tr!("Vider la liste");
+                        clear_recent = menu::item(ui, Some(icon::BROOM), clear, None).clicked();
                     },
                 );
+                if clear_recent {
+                    self.settings.recent_files.clear();
+                    self.settings.save();
+                }
                 if let Some(i) = open_recent {
                     let ctx = ui.ctx().clone();
                     self.execute(&ctx, OpenRecent(i));

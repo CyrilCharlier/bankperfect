@@ -119,6 +119,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Extensions", "Extensions"),
     ("Aide", "Help"),
     ("Fichiers récents", "Recent files"),
+    ("Vider la liste", "Clear list"),
     ("Exporter", "Export"),
     ("Cacher les lignes inutiles", "Hide unneeded rows"),
     ("Afficher les dates de pointage", "Show clearing dates"),
