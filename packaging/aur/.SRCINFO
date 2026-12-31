@@ -1,6 +1,6 @@
 pkgbase = bankperfect-bin
 	pkgdesc = Personal bank account manager: transactions, reconciliation, budgets and reports (binary release)
-	pkgver = 9.11.2
+	pkgver = 9.13.0
 	pkgrel = 1
 	url = https://github.com/fabiochelly/bankperfect
 	arch = x86_64
@@ -37,7 +37,7 @@ pkgbase = bankperfect-bin
 	optdepends = zenity: file dialogs without an XDG portal backend
 	provides = bankperfect
 	conflicts = bankperfect
-	source = https://github.com/fabiochelly/bankperfect/releases/download/v9.11.2/bankperfect-9.11.2-linux-x86_64.tar.gz
-	sha256sums = 0bba43d5deac45c0a250b734e0a5c3506ef33c52211d143419cafca93c9ff481
+	source = https://github.com/fabiochelly/bankperfect/releases/download/v9.13.0/bankperfect-9.13.0-linux-x86_64.tar.gz
+	sha256sums = eebe02f8f3b5b5155892c90d02a457620e04d5fc048b276f6ec4fc10060b226b
 
 pkgname = bankperfect-bin

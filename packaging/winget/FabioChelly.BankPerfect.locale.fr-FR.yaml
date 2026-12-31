@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: FabioChelly.BankPerfect
-PackageVersion: 9.11.2
+PackageVersion: 9.13.0
 PackageLocale: fr-FR
 Publisher: Fabio Chelly
 PublisherUrl: https://github.com/fabiochelly
@@ -11,7 +11,7 @@ License: MIT
 LicenseUrl: https://github.com/fabiochelly/bankperfect/blob/main/LICENSE
 PrivacyUrl: https://github.com/fabiochelly/bankperfect/blob/main/PRIVACY.md
 Copyright: Copyright (c) 2026 Fabio Chelly
-ReleaseNotesUrl: https://github.com/fabiochelly/bankperfect/releases/tag/v9.11.2
+ReleaseNotesUrl: https://github.com/fabiochelly/bankperfect/releases/tag/v9.13.0
 ShortDescription: Gestion de comptes bancaires personnels, rapide et moderne
 Description: Saisie et pointage des opérations, imports bancaires (OFX, QIF, CSV), échéancier, budgets, rapports, graphiques et fichiers chiffrés.
 Tags:

@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: FabioChelly.BankPerfect
-PackageVersion: 9.11.2
+PackageVersion: 9.13.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -8,7 +8,7 @@ NestedInstallerFiles:
     PortableCommandAlias: bankperfect
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/fabiochelly/bankperfect/releases/download/v9.11.2/bankperfect-9.11.2-windows-x86_64.zip
-    InstallerSha256: '13c515fb794ef93398cb68ee1bb1fb1b99f4160377909abd8cd88fb97bcf6a7e'
+    InstallerUrl: https://github.com/fabiochelly/bankperfect/releases/download/v9.13.0/bankperfect-9.13.0-windows-x86_64.zip
+    InstallerSha256: 'a88075554617812176bb2bcea9fde485b2bb374002f3b54c381d84b0265aa934'
 ManifestType: installer
 ManifestVersion: 1.28.0

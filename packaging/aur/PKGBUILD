@@ -1,6 +1,6 @@
 # Maintainer: Fabio Chelly <fabio@chelly.net>
 pkgname=bankperfect-bin
-pkgver=9.11.2
+pkgver=9.13.0
 pkgrel=1
 pkgdesc='Personal bank account manager: transactions, reconciliation, budgets and reports (binary release)'
 arch=('x86_64')
@@ -20,7 +20,7 @@ optdepends=('vulkan-driver: Vulkan rendering, OpenGL is used otherwise'
 provides=('bankperfect')
 conflicts=('bankperfect')
 source=("$url/releases/download/v$pkgver/bankperfect-$pkgver-linux-x86_64.tar.gz")
-sha256sums=('0bba43d5deac45c0a250b734e0a5c3506ef33c52211d143419cafca93c9ff481')
+sha256sums=('eebe02f8f3b5b5155892c90d02a457620e04d5fc048b276f6ec4fc10060b226b')
 
 package() {
   cd "bankperfect-$pkgver-linux-x86_64"
