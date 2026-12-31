@@ -117,7 +117,7 @@ pub struct Summary {
 
 impl Summary {
     pub fn gain_percent(&self) -> Option<f64> {
-        (self.cost > 0.0).then(|| self.gain / self.cost * 100.0)
+        (self.cost > 0.0).then_some(self.gain / self.cost * 100.0)
     }
 }
 
