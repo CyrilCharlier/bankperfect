@@ -582,13 +582,11 @@ impl Painter<'_> {
                             6.0,
                             pal.bg_dark,
                         );
-                        let fill = b.color.map_or_else(
-                            || {
-                                if b.value < 0.0 {
-                                    pal.negative
-                                } else {
-                                    pal.accent
-                                }
+                        let fill = b.color.map_or(
+                            if b.value < 0.0 {
+                                pal.negative
+                            } else {
+                                pal.accent
                             },
                             |c| self::color(&pal, c),
                         );
