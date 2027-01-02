@@ -28,6 +28,8 @@ pub struct Editor {
     credit: bool,
     /// Pointage d'origine : la date de pointage passe à aujourd'hui s'il change.
     original_tack: Option<Tack>,
+    /// Date de pointage d'origine, conservée si le pointage ne change pas.
+    original_mark_date: Option<Date>,
     extra: Vec<(String, String)>,
     error: Option<String>,
     /// Tiers déjà utilisés dans le compte, pour l'auto-complétion.
@@ -113,6 +115,7 @@ impl Editor {
             tack: Tack::None,
             credit: !mode_is_debit(document, &Mode::default()),
             original_tack: None,
+            original_mark_date: None,
             extra: Vec::new(),
             error: None,
             known_payees: known_payees(document, account),
@@ -145,6 +148,7 @@ impl Editor {
             tack: op.tack,
             credit: !op.amount.is_negative(),
             original_tack: Some(op.tack),
+            original_mark_date: Some(op.mark_date),
             extra: op.extra.clone(),
             error: None,
             known_payees: known_payees(document, account),
@@ -172,6 +176,7 @@ impl Editor {
         editor.date = Date::today().to_string();
         editor.tack = Tack::None;
         editor.original_tack = None;
+        editor.original_mark_date = None;
         remove_links(&mut editor.extra);
         editor
     }
@@ -1347,8 +1352,16 @@ impl Editor {
         match suggestion.best() {
             Some(best) => {
                 self.category = Some(best.category);
-                self.auto_category = Some(best.category);
-                self.category_hint = None;
+                self.auto_category = None;
+                self.category_hint = Some(format!(
+                    "{}  {}",
+                    icon::SPARKLE,
+                    tr!(
+                        "Devinée : {} · {} %",
+                        best.reason,
+                        (best.confidence * 100.0).round()
+                    )
+                ));
             }
             None => {
                 self.category_hint = Some(if self.payee.trim().is_empty() {
@@ -1494,15 +1507,19 @@ impl Editor {
         let payee = self.payee.replace(';', " ");
         let details = self.details.replace(';', " ");
         self.error = None;
+        let mark_date = if self.tack == Tack::None {
+            date
+        } else if self.original_tack == Some(self.tack) {
+            self.original_mark_date.unwrap_or(date)
+        } else {
+            today
+        };
         EditorAction::Save(
             target,
             Operation {
                 uid: 0,
                 date,
-                mark_date: match self.original_tack {
-                    Some(original) if original != self.tack => today,
-                    _ => date,
-                },
+                mark_date,
                 tack: self.tack,
                 mode: self.mode.clone(),
                 payee,
@@ -1843,5 +1860,77 @@ mod tests {
             EditorAction::Save(None, copy) => assert_eq!(copy.tack, Tack::Pointed),
             _ => panic!("copie refusée"),
         }
+    }
+
+    #[test]
+    fn edit_preserves_mark_date() {
+        let mut op = fnac();
+        op.date = Date(45000);
+        op.mark_date = Date(45015);
+        op.tack = Tack::Reconciled;
+        let document = document(op);
+
+        // Modifier un champ sans changer le pointage conserve mark_date.
+        let mut editor = Editor::edit(&document, 0, 0);
+        editor.payee = "Fnac Paris".into();
+        match editor.validate() {
+            EditorAction::Save(Some(0), saved) => {
+                assert_eq!(saved.mark_date, Date(45015));
+                assert_eq!(saved.tack, Tack::Reconciled);
+            }
+            _ => panic!("modification refusée"),
+        }
+
+        // Dépointer remet mark_date sur la date d'opération.
+        editor.tack = Tack::None;
+        match editor.validate() {
+            EditorAction::Save(Some(0), saved) => assert_eq!(saved.mark_date, saved.date),
+            _ => panic!("dépointage refusé"),
+        }
+
+        // Créer une opération déjà pointée met mark_date à aujourd'hui.
+        let mut created = Editor::new_operation(&document, 0);
+        created.date = "15/03/2024".into();
+        created.amount = "10,00".into();
+        created.tack = Tack::Pointed;
+        match created.validate() {
+            EditorAction::Save(None, saved) => assert_eq!(saved.mark_date, Date::today()),
+            _ => panic!("création refusée"),
+        }
+    }
+
+    #[test]
+    fn wand_category_survives_subsequent_edits() {
+        let mut doc_data = document(Operation {
+            category: Some(7),
+            ..fnac()
+        });
+        doc_data.categories.push(bp_core::model::Category {
+            id: 7,
+            name: "Culture".into(),
+            is_child: false,
+        });
+        let doc = OpenDoc::new(
+            "test.bp".into(),
+            bp_core::file::OpenedFile {
+                document: doc_data,
+                format: bp_core::FileFormat::V6,
+                protection: None,
+                legacy_password: None,
+                warnings: Vec::new(),
+            },
+        );
+        let mut e = Editor::new_operation(&doc.document, 0);
+        e.payee = "Fnac".into();
+        e.guess_category(&doc);
+        assert_eq!(e.category, Some(7));
+        assert!(e.auto_category.is_none());
+        assert!(e.category_hint.is_some());
+
+        // Saisir un montant ou un détail ne doit pas effacer la catégorie choisie par F9.
+        e.amount = "42,00".into();
+        e.details = "Livre".into();
+        e.refresh_suggestion(&doc);
+        assert_eq!(e.category, Some(7));
     }
 }
